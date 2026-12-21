@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TrustLens — Crisis Misinformation Detector</title>
+<style>
+  :root {
+    --bg: #ffffff; --text: #1a1a1a; --muted: #666; --border: #ddd;
+    --accent: #2563eb; --danger: #dc2626; --success: #16a34a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #111; --text: #f1f1f1; --muted: #999; --border: #333; }
+  }
+  body {
+    font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto;
+    padding: 2rem 1rem; background: var(--bg); color: var(--text);
+  }
+  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
+  p.sub { color: var(--muted); margin-top: 0; }
+  textarea, input[type=file] {
+    width: 100%; padding: 0.75rem; margin-top: 1rem; border-radius: 8px;
+    border: 1px solid var(--border); background: transparent; color: var(--text);
+    font-size: 1rem; box-sizing: border-box;
+  }
+  button {
+    margin-top: 1rem; padding: 0.75rem 1.5rem; border-radius: 8px; border: none;
+    background: var(--accent); color: white; font-size: 1rem; cursor: pointer;
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .result {
+    margin-top: 1.5rem; padding: 1rem; border-radius: 8px; border: 1px solid var(--border);
+    display: none;
+  }
+  .score { font-size: 2rem; font-weight: bold; }
+  .reasons { margin-top: 0.5rem; color: var(--muted); font-size: 0.9rem; }
+  .disagree { color: var(--danger); font-weight: bold; margin-top: 0.5rem; }
+  .tabs { display: flex; gap: 0.5rem; margin-top: 1rem; }
+  .tab { padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
+  .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+</style>
+</head>
+<body>
+  <h1>TrustLens</h1>
+  <p class="sub">Paste a message or upload an image to check if it's a crisis scam or manipulated media.</p>
+
+  <div class="tabs">
+    <div class="tab active" id="tabText" onclick="switchTab('text')">Text message</div>
+    <div class="tab" id="tabImage" onclick="switchTab('image')">Image</div>
+  </div>
+
+  <textarea id="textInput" rows="4" placeholder="Paste the message here..."></textarea>
+  <input id="imageInput" type="file" accept="image/*" style="display:none">
+
+  <button id="checkBtn" onclick="checkContent()">Check trustworthiness</button>
+
+  <div class="result" id="result">
+    <div>Trust score: <span class="score" id="scoreVal"></span>/100</div>
+    <div class="reasons" id="reasonsVal"></div>
+    <div class="disagree" id="disagreeVal"></div>
+  </div>
+
+<script>
+  // No external URL needed anymore — the backend lives in the same Vercel
+  // project at /api/check, so a relative path just works after deploy.
+  const API_URL = "/api/check";
+
+  let mode = "text";
+  function switchTab(m) {
+    mode = m;
+    document.getElementById("tabText").classList.toggle("active", m === "text");
+    document.getElementById("tabImage").classList.toggle("active", m === "image");
+    document.getElementById("textInput").style.display = m === "text" ? "block" : "none";
+    document.getElementById("imageInput").style.display = m === "image" ? "block" : "none";
+  }
+
+  function fileToBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(",")[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function checkContent() {
+    const btn = document.getElementById("checkBtn");
+    const resultBox = document.getElementById("result");
+    btn.disabled = true;
+    btn.textContent = "Checking...";
+    resultBox.style.display = "none";
+
+    try {
+      let payload;
+      if (mode === "text") {
+        const text = document.getElementById("textInput").value.trim();
+        if (!text) { alert("Please paste a message first."); return; }
+        payload = { type: "text", content: text };
+      } else {
+        const file = document.getElementById("imageInput").files[0];
+        if (!file) { alert("Please choose an image first."); return; }
+        const base64 = await fileToBase64(file);
+        payload = { type: "image", content: base64 };
+      }
+
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+
+      if (data.error) { alert(data.error); return; }
+
+      document.getElementById("scoreVal").textContent = data.finalScore;
+      document.getElementById("scoreVal").style.color =
+        data.finalScore >= 70 ? "var(--success)" : data.finalScore >= 40 ? "orange" : "var(--danger)";
+      document.getElementById("reasonsVal").innerHTML =
+        "<b>Gemini:</b> " + data.gemini.reasons.join(", ") +
+        "<br><b>Claude:</b> " + data.claude.reasons.join(", ");
+      document.getElementById("disagreeVal").textContent =
+        data.disagreement ? "⚠ Models disagree significantly — treat with extra caution." : "";
+      resultBox.style.display = "block";
+    } catch (e) {
+      alert("Something went wrong. Check your API_URL is set correctly.");
+      console.error(e);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Check trustworthiness";
+    }
+  }
+</script>
+</body>
+</html>
