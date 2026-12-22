@@ -1,9 +1,9 @@
-
-{
+ {
   "name": "trustlens",
-  "version": "1.0.0",
-  "description": "Crisis misinformation & fake media detector — dual-model AI verification",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Crisis misinformation and suspicious media analysis with dual-model checks",
   "dependencies": {
-    "@neondatabase/serverless": "^0.9.0"
+    "@neondatabase/serverless": "^0.10.4"
   }
 }
