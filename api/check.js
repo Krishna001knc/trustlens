@@ -1,45 +1,14 @@
-// api/check.js
-// Vercel turns this file into a live endpoint at /api/check automatically.
-//
-// Cost-saving design: for TEXT we use openai/gpt-oss-120b (cheap/fast, no
-// vision needed). For IMAGES we switch Groq to a vision-capable model
-// (meta-llama/llama-4-maverick-17b-128e-instruct) ONLY when an image is
-// actually submitted — so you're never paying for vision capability on
-// text-only requests.
+// TrustLens API — Vercel serverless endpoint: POST /api/check
+// Text: Gemini + Groq. Images: Gemini + Cloudflare Workers AI (Moondream 3.1).
+// Keep all provider secrets in Vercel Environment Variables.
 
 const { neon } = require("@neondatabase/serverless");
 const { randomUUID } = require("crypto");
 
-const PROMPT =
-  'You are a crisis-misinformation detector. Analyze this content for signs of being fake, manipulated, or a scam (especially disaster/crisis-related scams, fake rescue requests, or fabricated alerts). Respond ONLY with valid JSON (no markdown, no code fences): {"score": 0, "verdict": "one of: Likely Trustworthy | Uncertain | Likely Scam", "reasons": ["short reason 1", "short reason 2", "short reason 3"]} where score is an integer from 0 (definitely fake/scam) to 100 (fully trustworthy). Give at least 2 and at most 4 specific, concrete reasons — not generic statements.';
-
-// ---- Shared helper: models sometimes wrap JSON in markdown fences or add stray text ----
-function parseModelJson(text, fallbackLabel) {
-  if (!text || typeof text !== "string") {
-    return { score: 50, verdict: "Uncertain", reasons: [`${fallbackLabel}: empty response from model`] };
-  }
-  const cleaned = text.replace(/```json|```/gi, "").trim();
-  const match = cleaned.match(/\{[\s\S]*\}/);
-  const candidate = match ? match[0] : cleaned;
-
-  try {
-    const parsed = JSON.parse(candidate);
-    const rawScore = Number(parsed.score);
-    const score = Number.isFinite(rawScore) ? Math.max(0, Math.min(100, Math.round(rawScore))) : 50;
-    const verdict = typeof parsed.verdict === "string" ? parsed.verdict : scoreToVerdict(score);
-    const reasons =
-      Array.isArray(parsed.reasons) && parsed.reasons.length > 0
-        ? parsed.reasons.map(String).slice(0, 4)
-        : ["No specific reasons returned"];
-    return { score, verdict, reasons };
-  } catch (_) {
-    return {
-      score: 50,
-      verdict: "Uncertain",
-      reasons: [`${fallbackLabel} returned unparseable output: ${cleaned.slice(0, 140) || "(empty)"}`],
-    };
-  }
-}
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const GROQ_TEXT_MODEL = process.env.GROQ_TEXT_MODEL || "openai/gpt-oss-120b";
+const CLOUDFLARE_MODEL =
+  process.env.CLOUDFLARE_MODEL || "@cf/moondream/moondream3.1-9B-A2B";
 
 function scoreToVerdict(score) {
   if (score >= 70) return "Likely Trustworthy";
@@ -47,102 +16,277 @@ function scoreToVerdict(score) {
   return "Likely Scam";
 }
 
-// ---- Model 1: Gemini (handles both text and images natively) ----
-async function callGemini(type, content) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return { score: 50, verdict: "Uncertain", reasons: ["GEMINI_API_KEY not configured"] };
+function analysisPrompt(language) {
+  const languageNames = {
+    en: "English",
+    hi: "Hindi",
+    mr: "Marathi",
+  };
+  const outputLanguage = languageNames[language] || "English";
+  return `You are TrustLens, a cautious crisis-misinformation and scam-risk analyst.
+Assess the submitted message or image for signs of fabricated crisis alerts, impersonation, manipulated context, suspicious fundraising, fake rescue claims, or requests for money/personal information.
+Do not claim that an image is authentic merely because it looks realistic. Do not infer facts that are not visible. Distinguish observable evidence from uncertainty. A score is a heuristic trust score: 0 means very suspicious/untrustworthy, 100 means stronger signs of trustworthiness, and 50 means insufficient evidence.
+Return ONLY valid JSON with this exact shape:
+{"score":50,"verdict":"Uncertain","reasons":["specific observation","specific limitation"]}
+Use 2 to 4 concise, concrete reasons. Keep the verdict exactly one of: "Likely Trustworthy", "Uncertain", "Likely Scam". Write the reasons in ${outputLanguage}.`;
+}
 
-  const parts =
-    type === "image"
-      ? [{ text: PROMPT }, { inline_data: { mime_type: "image/jpeg", data: content } }]
-      : [{ text: `${PROMPT}\n\nMessage: ${content}` }];
+function parseModelJson(raw, provider) {
+  const text = typeof raw === "string" ? raw : "";
+  const cleaned = text.replace(/```(?:json)?/gi, "").trim();
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  if (!match) {
+    throw new Error(`${provider} returned a response that could not be read. Please retry.`);
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(match[0]);
+  } catch {
+    throw new Error(`${provider} returned invalid JSON. Please retry.`);
+  }
+  const numeric = Number(parsed.score);
+  if (!Number.isFinite(numeric)) {
+    throw new Error(`${provider} did not return a valid score. Please retry.`);
+  }
+  const score = Math.max(0, Math.min(100, Math.round(numeric)));
+  const allowed = ["Likely Trustworthy", "Uncertain", "Likely Scam"];
+  const verdict = allowed.includes(parsed.verdict) ? parsed.verdict : scoreToVerdict(score);
+  const reasons = Array.isArray(parsed.reasons)
+    ? parsed.reasons.map((item) => String(item).trim()).filter(Boolean).slice(0, 4)
+    : [];
+  if (reasons.length < 2) {
+    throw new Error(`${provider} returned too little explanation. Please retry.`);
+  }
+  return { score, verdict, reasons };
+}
 
-  const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${apiKey}`,
+function extractImage(content) {
+  if (typeof content !== "string") throw new Error("The image data is missing.");
+  const match = content.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i);
+  if (match) return { mimeType: match[1].toLowerCase(), base64: match[2], dataUrl: content };
+  // Backward compatibility for the previous frontend, which sent raw base64 JPEG.
+  if (/^[A-Za-z0-9+/=\s]+$/.test(content)) {
+    const base64 = content.replace(/\s/g, "");
+    return { mimeType: "image/jpeg", base64, dataUrl: `data:image/jpeg;base64,${base64}` };
+  }
+  throw new Error("Unsupported image format. Please upload a JPG, PNG, or WEBP image.");
+}
+
+async function fetchJson(url, options, provider) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 55000);
+  try {
+    const response = await fetch(url, { ...options, signal: controller.signal });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const message = body?.error?.message || body?.errors?.[0]?.message || body?.message;
+      throw new Error(`${provider} request failed (${response.status})${message ? `: ${message}` : ""}`);
+    }
+    return body;
+  } catch (error) {
+    if (error.name === "AbortError") throw new Error(`${provider} took too long to respond.`);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function callGemini(type, content, language) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) throw new Error("Gemini is not configured. Add GEMINI_API_KEY in Vercel.");
+  const parts = type === "image"
+    ? [
+        { text: analysisPrompt(language) },
+        { inline_data: { mime_type: content.mimeType, data: content.base64 } },
+      ]
+    : [{ text: `${analysisPrompt(language)}\n\nContent to assess:\n${content}` }];
+
+  const body = await fetchJson(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         contents: [{ parts }],
-        generationConfig: { responseMimeType: "application/json" },
+        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
       }),
-    }
+    },
+    "Gemini"
   );
-  const data = await res.json();
-  if (!res.ok) {
-    return { score: 50, verdict: "Uncertain", reasons: [`Gemini API error (${res.status}): ${data?.error?.message || "request failed"}`] };
-  }
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-  return parseModelJson(text, "Gemini");
+  const output = body?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n");
+  return parseModelJson(output, "Gemini");
 }
 
-// ---- Model 2: Groq — swaps model depending on text vs image to save credits ----
-async function callGroq(type, content) {
-  const apiKey = process.env.GROQ_API_KEY;
-  if (!apiKey) return { score: 50, verdict: "Uncertain", reasons: ["GROQ_API_KEY not configured"] };
-
-  const isImage = type === "image";
-  // Cheap text-only model for text; vision model ONLY when an image is actually sent
-  const model = isImage ? "meta-llama/llama-4-maverick-17b-128e-instruct" : "openai/gpt-oss-120b";
-
-  const messages = isImage
-    ? [{
-        role: "user",
-        content: [
-          { type: "text", text: PROMPT },
-          { type: "image_url", image_url: { url: `data:image/jpeg;base64,${content}` } },
-        ],
-      }]
-    : [{ role: "user", content: `${PROMPT}\n\nMessage: ${content}` }];
-
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
-    body: JSON.stringify({
-      model,
-      temperature: 0.2,
-      response_format: { type: "json_object" },
-      messages,
-    }),
-  });
-  const data = await res.json();
-  if (!res.ok) {
-    return { score: 50, verdict: "Uncertain", reasons: [`Groq API error (${res.status}): ${data?.error?.message || "request failed"}`] };
-  }
-  const text = data?.choices?.[0]?.message?.content || "";
-  return parseModelJson(text, "Groq");
+async function callGroqText(content, language) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error("Groq is not configured. Add GROQ_API_KEY in Vercel.");
+  const body = await fetchJson(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: GROQ_TEXT_MODEL,
+        temperature: 0.2,
+        response_format: { type: "json_object" },
+        messages: [{ role: "user", content: `${analysisPrompt(language)}\n\nContent to assess:\n${content}` }],
+      }),
+    },
+    "Groq"
+  );
+  return parseModelJson(body?.choices?.[0]?.message?.content, "Groq");
 }
 
-// ---- Main entry point Vercel calls for every request to /api/check ----
+async function callCloudflareImage(image, language) {
+  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+  const token = process.env.CLOUDFLARE_API_TOKEN;
+  if (!accountId || !token) {
+    throw new Error("Cloudflare is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Vercel.");
+  }
+  const model = CLOUDFLARE_MODEL;
+  const question = `${analysisPrompt(language)}
+Look closely at this image, including visible text, dates, logos, claimed organizations, payment details, and visual inconsistencies. Assess only what the image itself supports. Return the required JSON object.`;
+  const body = await fetchJson(
+    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        image: image.dataUrl,
+        task: "query",
+        question,
+        reasoning: true,
+        temperature: 0.2,
+        stream: false,
+        max_tokens: 1200,
+      }),
+    },
+    "Cloudflare Moondream"
+  );
+  const output =
+    body?.result?.response ||
+    body?.result?.answer ||
+    body?.result?.text ||
+    body?.response ||
+    "";
+  return parseModelJson(output, "Cloudflare Moondream");
+}
+
+// A transparent heuristic signal. These flags never alter the AI scores.
+function runLightweightSignals(text) {
+  const value = String(text || "");
+  const patterns = [
+    {
+      id: "urgency",
+      label: "Urgency or pressure",
+      pattern: /\b(urgent|immediately|right now|last chance|within \d+\s*(minutes?|hours?)|तुरंत|अभी|तातडीने|लगेच)\b/i,
+      explanation: "The content uses urgency or pressure language.",
+    },
+    {
+      id: "payment",
+      label: "Payment request",
+      pattern: /\b(send money|transfer money|pay now|payment required|upi|bank transfer|deposit|donate now|पैसे भेजें|पैसे पाठवा|upi id)\b/i,
+      explanation: "The content appears to request a payment, transfer, or donation.",
+    },
+    {
+      id: "personal-data",
+      label: "Sensitive information request",
+      pattern: /\b(otp|one.time.password|password|pin number|cvv|bank details|aadhaar|aadhar|pan number|पासवर्ड|ओटीपी)\b/i,
+      explanation: "The content mentions credentials or sensitive personal information.",
+    },
+    {
+      id: "forward",
+      label: "Forwarding pressure",
+      pattern: /\b(forward (this|it)|share (this|immediately)|send to everyone|viral|सभी को भेजें|शेयर करें|फॉरवर्ड)\b/i,
+      explanation: "The content urges people to forward or widely share it.",
+    },
+    {
+      id: "link",
+      label: "Link present",
+      pattern: /\bhttps?:\/\/|\bwww\./i,
+      explanation: "A link is present; check its destination independently before opening it.",
+    },
+  ];
+  return patterns.filter((item) => item.pattern.test(value)).map(({ id, label, explanation }) => ({ id, label, explanation }));
+}
+
+function conclusionFor(score, disagreement, signals, language) {
+  const en = {
+    trustworthy: "The models found comparatively stronger trust signals, but the source still needs independent verification.",
+    uncertain: "The available evidence is mixed or incomplete. Verify the original source before acting or sharing.",
+    scam: "The models found several warning signs. Do not send money or sensitive information based only on this message.",
+    disagreement: "The models reached noticeably different assessments, so treat the score as especially uncertain.",
+    signals: "The quick pattern check also found wording that deserves a closer look.",
+  };
+  const hi = {
+    trustworthy: "मॉडलों को भरोसे के अपेक्षाकृत अधिक संकेत मिले, फिर भी कार्रवाई से पहले मूल स्रोत की पुष्टि करें।",
+    uncertain: "उपलब्ध जानकारी अधूरी या मिली-जुली है। आगे बढ़ने या साझा करने से पहले मूल स्रोत जाँचें।",
+    scam: "मॉडलों को कई चेतावनी संकेत मिले। केवल इस संदेश के आधार पर पैसे या निजी जानकारी न भेजें।",
+    disagreement: "दोनों मॉडलों की राय में स्पष्ट अंतर है, इसलिए स्कोर को विशेष सावधानी से देखें।",
+    signals: "त्वरित पैटर्न जाँच में भी कुछ ऐसे शब्द मिले जिनकी जाँच ज़रूरी है।",
+  };
+  const mr = {
+    trustworthy: "मॉडेलना विश्वासार्हतेचे तुलनेने अधिक संकेत आढळले; तरीही कृती करण्यापूर्वी मूळ स्रोत तपासा.",
+    uncertain: "उपलब्ध माहिती अपुरी किंवा संमिश्र आहे. कृती किंवा शेअर करण्यापूर्वी मूळ स्रोत तपासा.",
+    scam: "मॉडेलना अनेक धोक्याचे संकेत आढळले. केवळ या संदेशावरून पैसे किंवा वैयक्तिक माहिती पाठवू नका.",
+    disagreement: "दोन्ही मॉडेलच्या निष्कर्षांत लक्षणीय फरक आहे; त्यामुळे स्कोअरबाबत अधिक सावध राहा.",
+    signals: "जलद पॅटर्न तपासणीतही अधिक तपासण्यासारखे शब्द आढळले.",
+  };
+  const dict = language === "hi" ? hi : language === "mr" ? mr : en;
+  const base = score >= 70 ? dict.trustworthy : score >= 40 ? dict.uncertain : dict.scam;
+  return [
+    base,
+    ...(disagreement ? [dict.disagreement] : []),
+    ...(signals.length ? [dict.signals] : []),
+  ];
+}
+
 module.exports = async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  if (req.method !== "POST") return res.status(405).json({ error: "Use POST" });
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  if (req.method === "OPTIONS") return res.status(204).end();
+  if (req.method !== "POST") return res.status(405).json({ error: "Use POST." });
 
   try {
-    const { type, content } = req.body || {};
-    if (!content) return res.status(400).json({ error: "Missing content" });
+    const { type, content, language = "en" } = req.body || {};
+    if (!content) return res.status(400).json({ error: "Please provide text or an image." });
     const safeType = type === "image" ? "image" : "text";
+    const safeLanguage = ["en", "hi", "mr"].includes(language) ? language : "en";
+    const image = safeType === "image" ? extractImage(content) : null;
 
-    const [gemini, groq] = await Promise.all([
-      callGemini(safeType, content),
-      callGroq(safeType, content),
+    const [gemini, secondModel] = await Promise.all([
+      callGemini(safeType, safeType === "image" ? image : String(content), safeLanguage),
+      safeType === "image"
+        ? callCloudflareImage(image, safeLanguage)
+        : callGroqText(String(content), safeLanguage),
     ]);
 
-    const finalScore = Math.round((gemini.score + groq.score) / 2);
-    const disagreement = Math.abs(gemini.score - groq.score) > 30;
+    const finalScore = Math.round((gemini.score + secondModel.score) / 2);
+    const disagreement = Math.abs(gemini.score - secondModel.score) > 30;
     const finalVerdict = scoreToVerdict(finalScore);
+    const signals = runLightweightSignals(safeType === "text" ? content : "");
+    const conclusion = conclusionFor(finalScore, disagreement, signals, safeLanguage);
     const id = randomUUID();
 
-    // Logging is best-effort: if it fails, we still return results to the user
+    // Aggregate-only logging. Session history is intentionally kept in browser memory.
     if (process.env.DATABASE_URL) {
       try {
         const sql = neon(process.env.DATABASE_URL);
         await sql`
-          INSERT INTO checks (id, type, final_score, disagreement, gemini_score, groq_score, created_at)
-          VALUES (${id}, ${safeType}, ${finalScore}, ${disagreement}, ${gemini.score}, ${groq.score}, now())
+          INSERT INTO checks (id, type, final_score, disagreement, gemini_score, cloudflare_score, groq_score, created_at)
+          VALUES (${id}, ${safeType}, ${finalScore}, ${disagreement}, ${gemini.score},
+            ${safeType === "image" ? secondModel.score : null},
+            ${safeType === "text" ? secondModel.score : null}, now())
         `;
-      } catch (dbErr) {
-        console.error("DB logging failed (non-fatal):", dbErr.message);
+      } catch (dbError) {
+        console.error("Non-fatal database logging error:", dbError.message);
       }
     }
 
@@ -152,11 +296,19 @@ module.exports = async (req, res) => {
       finalScore,
       finalVerdict,
       disagreement,
+      conclusion,
+      signals,
       gemini,
-      groq,
+      secondModel: {
+        ...secondModel,
+        provider: safeType === "image" ? "Cloudflare Workers AI · Moondream 3.1" : `Groq · ${GROQ_TEXT_MODEL}`,
+      },
     });
-  } catch (err) {
-    console.error(err);
-    return res.status(500).json({ error: err.message || "Something went wrong." });
+  } catch (error) {
+    console.error("TrustLens check failed:", error);
+    const message = /configured|upload|missing|unsupported/i.test(error.message)
+      ? error.message
+      : "Sorry, one of our AI models may have dozed off. Please retry in a moment.";
+    return res.status(503).json({ error: message, retry: true });
   }
 };
