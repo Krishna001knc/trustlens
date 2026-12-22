@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="620" height="150" viewBox="0 0 620 150" fill="none">
+<g transform="translate(8 8)">
+  <circle cx="62" cy="58" r="42" stroke="#8FE0CE" stroke-width="8"/>
+  <path d="M92 88L126 122" stroke="#8FE0CE" stroke-width="11" stroke-linecap="round"/>
+  <path d="M38 59C46 47 56 43 67 43C78 43 86 49 91 58" stroke="#DDF8EF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M48 70C56 78 68 80 79 73" stroke="#5CBBA8" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="63" cy="59" r="5" fill="#DDF8EF"/>
+</g>
+<text x="158" y="83" fill="#EAF4F0" font-family="Manrope,Arial,sans-serif" font-size="54" font-weight="800" letter-spacing="-2">TrustLens</text>
+<text x="162" y="112" fill="#8FB3AA" font-family="Arial,sans-serif" font-size="14" letter-spacing="4">CHECK BEFORE YOU TRUST</text>
+</svg>
