@@ -14,22 +14,34 @@ function scoreToVerdict(score) {
   return "Likely Scam";
 }
 
-function analysisPrompt(language) {
+function analysisPrompt(language, type = "text") {
   const languageNames = {
     en: "English",
     hi: "Hindi",
     mr: "Marathi",
   };
   const outputLanguage = languageNames[language] || "English";
-return `You are TrustLens, a cautious crisis-misinformation and scam-risk analyst.
-Assess the submitted message or image for signs of fabricated crisis alerts, impersonation, manipulated context, suspicious fundraising, fake rescue claims, or requests for money/personal information.
-Examine all visible cues (text formatting, logos, URLs, payment details, urgency tactics, visual artifacts, or context consistency) and assign a decisive heuristic trust score from 0 to 100 (0 = very suspicious/scam, 100 = strong signs of legitimacy; avoid defaulting to 50 unless there are truly zero clues).
-Do not claim that an image is authentic merely because it looks realistic. Distinguish observable evidence from uncertainty.
+
+  if (type === "image") {
+    return `You are TrustLens, a visual manipulation and scam-risk analyst.
+Inspect the image for visible tampering: AI-generation/compositing artifacts, spliced edges, mismatched lighting/shadows, altered text/logos, fake crisis overlays, QR/payment traps, or watermarks.
+Score visual integrity from 0 to 100:
+- 75–95 ("Likely Trustworthy"): natural lighting, consistent pixels, no visible edits, tampering, or scam overlays (even without EXIF metadata or real-world event proof).
+- 40–74 ("Uncertain"): minor ambiguity, heavy compression, or partial cropping that prevents a clear call.
+- 0–39 ("Likely Scam"): clear manipulation, fake alerts, deceptive edits, or phishing/payment overlays.
+Reserve 50 only for blank, corrupted, or unreadable images.
 Return ONLY valid JSON with this exact shape:
-{"score":75,"verdict":"Likely Trustworthy","reasons":["specific observation","specific limitation"]}
+{"score":82,"verdict":"Likely Trustworthy","reasons":["specific visual observation","brief note on what cannot be verified from pixels alone"]}
+Use 2 to 4 concise, concrete reasons. Keep the verdict exactly one of: "Likely Trustworthy", "Uncertain", "Likely Scam". Write the reasons in ${outputLanguage}.`;
+  }
+
+  return `You are TrustLens, a cautious crisis-misinformation and scam-risk analyst.
+Assess the submitted message for signs of fabricated crisis alerts, impersonation, manipulated context, suspicious fundraising, fake rescue claims, or requests for money/personal information.
+Do not infer facts that are not stated. Distinguish observable evidence from uncertainty. A score is a heuristic trust score: 0 means very suspicious/untrustworthy, 100 means stronger signs of trustworthiness, and 50 means insufficient evidence.
+Return ONLY valid JSON with this exact shape:
+{"score":50,"verdict":"Uncertain","reasons":["specific observation","specific limitation"]}
 Use 2 to 4 concise, concrete reasons. Keep the verdict exactly one of: "Likely Trustworthy", "Uncertain", "Likely Scam". Write the reasons in ${outputLanguage}.`;
 }
-
 function parseModelJson(raw) {
   const text = typeof raw === "string" ? raw : "";
   const cleaned = text.replace(/```(?:json)?/gi, "").trim();
@@ -91,19 +103,20 @@ async function fetchJson(url, options) {
 async function callPrimaryEngine(type, content, language) {
   const key = process.env.GEMINI_API_KEY;
   if (!key) throw new Error("Primary AI key is not configured.");
+  const prompt = analysisPrompt(language, type);
   const parts = type === "image"
     ? [
-        { text: analysisPrompt(language) },
+        { text: prompt },
         { inline_data: { mime_type: content.mimeType, data: content.base64 } },
       ]
-    : [{ text: `${analysisPrompt(language)}\n\nContent to assess:\n${content}` }];
+    : [{ text: `${prompt}\n\nContent to assess:\n${content}` }];
 
   const body = await fetchJson(
     `https://generativelanguage.googleapis.com/v1beta/models/${PRIMARY_AI_MODEL}:generateContent?key=${encodeURIComponent(key)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-     body: JSON.stringify({
+      body: JSON.stringify({
         contents: [{ parts }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.45 },
       }),
