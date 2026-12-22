@@ -1,14 +1,12 @@
  // TrustLens API — Vercel serverless endpoint: POST /api/check
-// Text: Gemini + Groq. Images: Gemini + Cloudflare Workers AI (Moondream 3.1).
+// Text and image analysis: Gemini only.
 // Keep all provider secrets in Vercel Environment Variables.
 
 const { neon } = require("@neondatabase/serverless");
 const { randomUUID } = require("crypto");
 
 const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-const GROQ_TEXT_MODEL = process.env.GROQ_TEXT_MODEL || "openai/gpt-oss-120b";
-const CLOUDFLARE_MODEL =
-  process.env.CLOUDFLARE_MODEL || "@cf/moondream/moondream3.1-9B-A2B";
+
 
 function scoreToVerdict(score) {
   if (score >= 70) return "Likely Trustworthy";
@@ -78,10 +76,9 @@ async function fetchJson(url, options, provider) {
   try {
     const response = await fetch(url, { ...options, signal: controller.signal });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok || body?.success === false) {
-      const message = body?.error?.message || body?.errors?.map((item) => item.message).filter(Boolean).join("; ") || body?.message;
-      const code = body?.errors?.[0]?.code;
-      throw new Error(`${provider} request failed${response.status ? ` (HTTP ${response.status})` : ""}${code ? ` [${code}]` : ""}${message ? `: ${message}` : ""}`);
+    if (!response.ok) {
+      const message = body?.error?.message || body?.errors?.[0]?.message || body?.message;
+      throw new Error(`${provider} request failed (${response.status})${message ? `: ${message}` : ""}`);
     }
     return body;
   } catch (error) {
@@ -116,65 +113,6 @@ async function callGemini(type, content, language) {
   );
   const output = body?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n");
   return parseModelJson(output, "Gemini");
-}
-
-async function callGroqText(content, language) {
-  const key = process.env.GROQ_API_KEY;
-  if (!key) throw new Error("Groq is not configured. Add GROQ_API_KEY in Vercel.");
-  const body = await fetchJson(
-    "https://api.groq.com/openai/v1/chat/completions",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${key}`,
-      },
-      body: JSON.stringify({
-        model: GROQ_TEXT_MODEL,
-        temperature: 0.2,
-        response_format: { type: "json_object" },
-        messages: [{ role: "user", content: `${analysisPrompt(language)}\n\nContent to assess:\n${content}` }],
-      }),
-    },
-    "Groq"
-  );
-  return parseModelJson(body?.choices?.[0]?.message?.content, "Groq");
-}
-
-async function callCloudflareImage(image, language) {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
-  const token = process.env.CLOUDFLARE_API_TOKEN;
-  if (!accountId || !token) {
-    throw new Error("Cloudflare is not configured. Add CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN in Vercel.");
-  }
-  const model = CLOUDFLARE_MODEL;
-  const question = `${analysisPrompt(language)}
-Look closely at this image, including visible text, dates, logos, claimed organizations, payment details, and visual inconsistencies. Assess only what the image itself supports. Return the required JSON object.`;
-  const body = await fetchJson(
-    `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/ai/run/${model}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        image: image.dataUrl,
-        task: "query",
-        question,
-        reasoning: true,
-        temperature: 0.2,
-        stream: false,
-        max_tokens: 1200,
-      }),
-    },
-    "Cloudflare Moondream"
-  );
-  const output = body?.result?.answer || body?.result?.response || body?.result?.text || body?.response || "";
-  if (!output) {
-    throw new Error("Cloudflare Moondream returned an empty answer. Check that the model is enabled for this account and try a smaller image.");
-  }
-  return parseModelJson(output, "Cloudflare Moondream");
 }
 
 // A transparent heuristic signal. These flags never alter the AI scores.
@@ -217,23 +155,23 @@ function runLightweightSignals(text) {
 
 function conclusionFor(score, disagreement, signals, language) {
   const en = {
-    trustworthy: "The models found comparatively stronger trust signals, but the source still needs independent verification.",
-    uncertain: "The available evidence is mixed or incomplete. Verify the original source before acting or sharing.",
-    scam: "The models found several warning signs. Do not send money or sensitive information based only on this message.",
-    disagreement: "The models reached noticeably different assessments, so treat the score as especially uncertain.",
+    trustworthy: "Gemini found comparatively stronger trust signals, but the source still needs independent verification.",
+    uncertain: "The available evidence is incomplete. Verify the original source before acting or sharing.",
+    scam: "Gemini found several warning signs. Do not send money or sensitive information based only on this message.",
+    disagreement: "",
     signals: "The quick pattern check also found wording that deserves a closer look.",
   };
   const hi = {
-    trustworthy: "मॉडलों को भरोसे के अपेक्षाकृत अधिक संकेत मिले, फिर भी कार्रवाई से पहले मूल स्रोत की पुष्टि करें।",
+    trustworthy: "Gemini को भरोसे के अपेक्षाकृत अधिक संकेत मिले, फिर भी कार्रवाई से पहले मूल स्रोत की पुष्टि करें।",
     uncertain: "उपलब्ध जानकारी अधूरी या मिली-जुली है। आगे बढ़ने या साझा करने से पहले मूल स्रोत जाँचें।",
-    scam: "मॉडलों को कई चेतावनी संकेत मिले। केवल इस संदेश के आधार पर पैसे या निजी जानकारी न भेजें।",
+    scam: "Gemini को कई चेतावनी संकेत मिले। केवल इस संदेश के आधार पर पैसे या निजी जानकारी न भेजें।",
     disagreement: "दोनों मॉडलों की राय में स्पष्ट अंतर है, इसलिए स्कोर को विशेष सावधानी से देखें।",
     signals: "त्वरित पैटर्न जाँच में भी कुछ ऐसे शब्द मिले जिनकी जाँच ज़रूरी है।",
   };
   const mr = {
-    trustworthy: "मॉडेलना विश्वासार्हतेचे तुलनेने अधिक संकेत आढळले; तरीही कृती करण्यापूर्वी मूळ स्रोत तपासा.",
+    trustworthy: "Gemini ला विश्वासार्हतेचे तुलनेने अधिक संकेत आढळले; तरीही कृती करण्यापूर्वी मूळ स्रोत तपासा.",
     uncertain: "उपलब्ध माहिती अपुरी किंवा संमिश्र आहे. कृती किंवा शेअर करण्यापूर्वी मूळ स्रोत तपासा.",
-    scam: "मॉडेलना अनेक धोक्याचे संकेत आढळले. केवळ या संदेशावरून पैसे किंवा वैयक्तिक माहिती पाठवू नका.",
+    scam: "Gemini ला अनेक धोक्याचे संकेत आढळले. केवळ या संदेशावरून पैसे किंवा वैयक्तिक माहिती पाठवू नका.",
     disagreement: "दोन्ही मॉडेलच्या निष्कर्षांत लक्षणीय फरक आहे; त्यामुळे स्कोअरबाबत अधिक सावध राहा.",
     signals: "जलद पॅटर्न तपासणीतही अधिक तपासण्यासारखे शब्द आढळले.",
   };
@@ -259,43 +197,25 @@ module.exports = async (req, res) => {
     const safeType = type === "image" ? "image" : "text";
     const safeLanguage = ["en", "hi", "mr"].includes(language) ? language : "en";
     const image = safeType === "image" ? extractImage(content) : null;
-
-    const secondProviderName = safeType === "image" ? "Cloudflare Workers AI · Moondream 3.1" : `Groq · ${GROQ_TEXT_MODEL}`;
-    const providerNames = ["Google Gemini", secondProviderName];
-    const tasks = [
-      () => callGemini(safeType, safeType === "image" ? image : String(content), safeLanguage),
-      () => safeType === "image"
-        ? callCloudflareImage(image, safeLanguage)
-        : callGroqText(String(content), safeLanguage),
-    ];
-    const checks = await Promise.all(tasks.map(async (run, index) => {
-      const started = Date.now();
-      try {
-        const value = await run();
-        return { status: "fulfilled", value, durationMs: Date.now() - started };
-      } catch (reason) {
-        return { status: "rejected", reason, durationMs: Date.now() - started, failedAt: new Date().toISOString() };
-      }
-    }));
-    const failures = checks.flatMap((check, index) => check.status === "rejected"
-      ? [{ provider: providerNames[index], message: String(check.reason?.message || "Unknown provider error").slice(0, 500), durationMs: check.durationMs, failedAt: check.failedAt }]
-      : []);
-    if (failures.length) {
-      const succeeded = checks.flatMap((check, index) => check.status === "fulfilled" ? [providerNames[index]] : []);
+    const startedAt = Date.now();
+    let gemini;
+    try {
+      gemini = await callGemini(safeType, safeType === "image" ? image : String(content), safeLanguage);
+    } catch (modelError) {
+      const failedAt = new Date().toISOString();
+      const durationMs = Date.now() - startedAt;
+      console.error(`Gemini (${GEMINI_MODEL}) failed:`, modelError.message);
       return res.status(503).json({
-        error: failures.length === 2 ? "Both analysis models failed. Review the details and retry." : "One analysis model failed. Review the details and retry.",
+        error: `One of our models dozed off: Gemini (${GEMINI_MODEL}). Please retry.`,
         retry: true,
-        failedModels: failures,
-        successfulModels: succeeded,
-        modelTimings: checks.map((check, index) => ({ provider: providerNames[index], status: check.status, durationMs: check.durationMs, failedAt: check.failedAt || null })),
+        failedModels: [{ provider: `Gemini (${GEMINI_MODEL})`, message: modelError.message, failedAt, durationMs }],
+        successfulModels: [],
       });
     }
-    const gemini = checks[0].value;
-    const secondModel = checks[1].value;
 
-    const finalScore = Math.round((gemini.score + secondModel.score) / 2);
-    const disagreement = Math.abs(gemini.score - secondModel.score) > 30;
-    const finalVerdict = scoreToVerdict(finalScore);
+    const finalScore = gemini.score;
+    const disagreement = false;
+    const finalVerdict = gemini.verdict;
     const signals = runLightweightSignals(safeType === "text" ? content : "");
     const conclusion = conclusionFor(finalScore, disagreement, signals, safeLanguage);
     const id = randomUUID();
@@ -306,9 +226,7 @@ module.exports = async (req, res) => {
         const sql = neon(process.env.DATABASE_URL);
         await sql`
           INSERT INTO checks (id, type, final_score, disagreement, gemini_score, cloudflare_score, groq_score, created_at)
-          VALUES (${id}, ${safeType}, ${finalScore}, ${disagreement}, ${gemini.score},
-            ${safeType === "image" ? secondModel.score : null},
-            ${safeType === "text" ? secondModel.score : null}, now())
+          VALUES (${id}, ${safeType}, ${finalScore}, false, ${gemini.score}, NULL, NULL, now())
         `;
       } catch (dbError) {
         console.error("Non-fatal database logging error:", dbError.message);
@@ -324,15 +242,14 @@ module.exports = async (req, res) => {
       conclusion,
       signals,
       gemini,
-      modelTimings: checks.map((check, index) => ({ provider: providerNames[index], status: check.status, durationMs: check.durationMs })),
-      secondModel: {
-        ...secondModel,
-        provider: safeType === "image" ? "Cloudflare Workers AI · Moondream 3.1" : `Groq · ${GROQ_TEXT_MODEL}`,
-      },
+      modelName: `Gemini (${GEMINI_MODEL})`,
+      modelTimings: [{ provider: `Gemini (${GEMINI_MODEL})`, status: "success", durationMs: Date.now() - startedAt }],
     });
   } catch (error) {
     console.error("TrustLens check failed:", error);
-    const message = String(error?.message || "Unexpected server error. Please retry.").slice(0, 500);
+    const message = /configured|upload|missing|unsupported/i.test(error.message)
+      ? error.message
+      : `One of our models dozed off: Gemini (${GEMINI_MODEL}). ${error.message || "Please retry."}`;
     return res.status(503).json({ error: message, retry: true });
   }
 };
