@@ -1,263 +1,161 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TrustLens — Crisis Misinformation Detector</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11191b">
+<title>TrustLens — Check before you trust</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root {
-    --bg: #f7f8fa; --card: #ffffff; --text: #16181d; --muted: #6b7280; --border: #e5e7eb;
-    --accent: #2563eb; --accent-dark: #1d4ed8; --danger: #dc2626; --warn: #d97706; --success: #16a34a;
-    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #0b0d12; --card: #15181f; --text: #f1f2f4; --muted: #9aa1ad; --border: #262b35; }
-  }
-  * { box-sizing: border-box; }
-  body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-    max-width: 760px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem;
-    background: var(--bg); color: var(--text);
-  }
-  header { margin-bottom: 1.75rem; }
-  h1 { font-size: 1.75rem; margin: 0 0 0.25rem; letter-spacing: -0.02em; }
-  p.sub { color: var(--muted); margin: 0; font-size: 0.95rem; }
-
-  .tabs { display: flex; gap: 0.5rem; margin: 1.5rem 0 1rem; }
-  .tab {
-    flex: 1; text-align: center; padding: 0.65rem 1rem; border-radius: 10px;
-    border: 1px solid var(--border); cursor: pointer; font-weight: 600; font-size: 0.9rem;
-    background: var(--card); color: var(--muted); transition: all 0.15s ease;
-  }
-  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-
-  textarea {
-    width: 100%; padding: 0.9rem; border-radius: 12px; border: 1px solid var(--border);
-    background: var(--card); color: var(--text); font-size: 0.95rem; resize: vertical;
-    font-family: inherit; box-shadow: var(--shadow);
-  }
-  textarea:focus { outline: none; border-color: var(--accent); }
-
-  .dropzone {
-    border: 2px dashed var(--border); border-radius: 14px; padding: 2.5rem 1rem;
-    text-align: center; cursor: pointer; background: var(--card); transition: all 0.15s ease;
-  }
-  .dropzone.dragover { border-color: var(--accent); background: rgba(37,99,235,0.06); }
-  .dropzone .icon { font-size: 2rem; margin-bottom: 0.5rem; }
-  .dropzone .hint { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
-  .dropzone img.preview { max-width: 100%; max-height: 220px; border-radius: 10px; margin-top: 0.75rem; }
-  input[type=file] { display: none; }
-
-  button.primary {
-    margin-top: 1.1rem; width: 100%; padding: 0.85rem 1.5rem; border-radius: 12px; border: none;
-    background: var(--accent); color: white; font-size: 1rem; font-weight: 600; cursor: pointer;
-    transition: background 0.15s ease;
-  }
-  button.primary:hover:not(:disabled) { background: var(--accent-dark); }
-  button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
-
-  .result { margin-top: 1.75rem; display: none; }
-  .verdict-banner {
-    border-radius: 14px; padding: 1.25rem; text-align: center; box-shadow: var(--shadow);
-    border: 1px solid var(--border); background: var(--card);
-  }
-  .verdict-banner .score { font-size: 2.75rem; font-weight: 800; line-height: 1; }
-  .verdict-banner .verdict { font-size: 1rem; font-weight: 700; margin-top: 0.35rem; }
-  .verdict-banner .scale { font-size: 0.8rem; color: var(--muted); margin-top: 0.4rem; }
-
-  .disagree-banner {
-    margin-top: 0.85rem; padding: 0.75rem 1rem; border-radius: 10px; font-size: 0.85rem;
-    background: rgba(217,119,6,0.1); border: 1px solid rgba(217,119,6,0.35); color: var(--warn);
-    display: flex; align-items: center; gap: 0.5rem; font-weight: 600;
-  }
-
-  .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-top: 1.25rem; }
-  @media (max-width: 560px) { .model-grid { grid-template-columns: 1fr; } }
-  .model-card {
-    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-    padding: 1.1rem; box-shadow: var(--shadow);
-  }
-  .model-card .model-name { font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .model-card .model-score { font-size: 1.6rem; font-weight: 800; margin: 0.3rem 0; }
-  .model-card .model-verdict { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.6rem; }
-  .model-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
-  .model-card ul li { margin-bottom: 0.3rem; }
-
-  .score-high { color: var(--success); }
-  .score-mid { color: var(--warn); }
-  .score-low { color: var(--danger); }
-
-  .loading { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 1rem; display: none; }
-  .spinner {
-    width: 18px; height: 18px; border: 2.5px solid var(--border); border-top-color: var(--accent);
-    border-radius: 50%; display: inline-block; vertical-align: middle; margin-right: 0.5rem;
-    animation: spin 0.7s linear infinite;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
+:root{color-scheme:dark;--bg:#11191b;--panel:#182224;--panel2:#1d292b;--text:#edf4f1;--muted:#9aadaa;--line:#2d3d3e;--teal:#77d6c3;--teal2:#b1f0df;--red:#f18e86;--amber:#e9c27e;--green:#8ad8ae;--shadow:0 18px 50px #07101266}
+:root[data-theme="light"]{color-scheme:light;--bg:#f1f5f2;--panel:#fff;--panel2:#f7faf8;--text:#172322;--muted:#647471;--line:#dce6e1;--teal:#167c70;--teal2:#0e5e55;--red:#b94c47;--amber:#94651c;--green:#26794b;--shadow:0 18px 45px #19352a12}
+*{box-sizing:border-box}[hidden]{display:none!important}:root[data-theme="light"] .brand img{filter:brightness(.38) saturate(1.2)}body{margin:0;background:var(--bg);color:var(--text);font-family:"DM Sans",sans-serif;min-height:100vh}button,textarea,select{font:inherit}button{cursor:pointer}
+.shell{max-width:1440px;margin:auto;padding:28px 36px 34px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}.brand{display:flex;align-items:center;gap:13px}.brand img{width:190px;height:auto}.brand-note{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:14px}.tools{display:flex;align-items:center;gap:10px}.tool{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 12px;border-radius:10px}.layout{display:grid;grid-template-columns:minmax(320px,.88fr) minmax(440px,1.12fr);gap:22px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.input-panel{padding:25px;position:sticky;top:18px}.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:700}.panel h1{font:800 26px Manrope,sans-serif;letter-spacing:-.04em;margin:9px 0 7px}.intro{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 22px}.mode-tabs{display:flex;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);gap:4px;margin-bottom:15px}.mode-tab{flex:1;border:0;border-radius:8px;background:transparent;color:var(--muted);padding:11px;font-weight:700}.mode-tab.active{background:var(--panel2);color:var(--text);box-shadow:0 1px 4px #0002}.text-area{width:100%;min-height:190px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:15px;outline:none;line-height:1.6}.text-area:focus,.tool:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}.dropzone{min-height:210px;border:1.5px dashed #58716d;border-radius:14px;background:var(--bg);display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;transition:border-color .2s,background .2s}.dropzone.drag{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 8%,var(--bg))}.drop-icon{width:46px;height:46px;border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;margin:0 auto 12px;color:var(--teal);font-size:22px}.dropzone strong{display:block;margin-bottom:5px}.hint{font-size:12px;color:var(--muted)}.preview{display:none;max-width:100%;max-height:220px;border-radius:10px;margin-top:14px}.file-input{display:none}.actions{display:flex;gap:10px;margin-top:16px}.primary{flex:1;border:0;border-radius:11px;padding:14px 18px;color:#0e2522;background:linear-gradient(110deg,var(--teal),var(--teal2));font-weight:800;box-shadow:0 8px 22px #4bb9a333;transition:transform .18s,filter .18s}.primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}.primary:disabled{opacity:.55;cursor:wait}.clear-btn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:11px;padding:0 14px}.privacy-note{font-size:11px;color:var(--muted);margin:14px 0 0;line-height:1.5}.result-panel{padding:25px;min-height:490px}.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.result-head h2{font:750 20px Manrope;margin:0;letter-spacing:-.03em}.status{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:6px 10px}.empty-state{min-height:370px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:30px}.empty-mark{width:88px;height:88px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;margin:0 auto 18px;color:var(--teal);font-size:32px;position:relative}.empty-mark:after{content:"";position:absolute;inset:-7px;border:1px solid color-mix(in srgb,var(--teal) 25%,transparent);border-radius:50%}.empty-state strong{display:block;color:var(--text);font:700 16px Manrope;margin-bottom:7px}.loading-state{display:none;min-height:370px;place-items:center;text-align:center}.lens-loader{width:104px;height:104px;border:2px solid var(--line);border-radius:50%;position:relative;margin:0 auto 18px;overflow:hidden;background:var(--panel2)}.lens-loader:before{content:"";position:absolute;inset:12px;border:2px solid var(--teal);border-radius:50%;box-shadow:0 0 22px #4dcbb366}.lens-loader:after{content:"";position:absolute;width:130%;height:2px;left:-15%;top:50%;background:var(--teal);box-shadow:0 0 14px var(--teal);animation:scan 1.5s ease-in-out infinite}.scan-copy{font:700 11px Manrope;letter-spacing:.12em;color:var(--muted);animation:fade 1.5s ease-in-out infinite}@keyframes scan{0%{transform:translateY(-38px)}50%{transform:translateY(38px)}100%{transform:translateY(-38px)}}@keyframes fade{50%{opacity:.35}}.result-content{display:none}.verdict-card{position:relative;border:1px solid var(--line);border-radius:15px;padding:19px;background:var(--panel2);overflow:hidden}.verdict-card.reveal{border-color:transparent}.verdict-card.reveal:before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;background:linear-gradient(110deg,transparent 10%,var(--teal) 48%,transparent 80%);background-size:220% 100%;animation:borderflow 2.7s ease-out 1;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}@keyframes borderflow{from{background-position:100% 0}to{background-position:-120% 0}}.scoreline{display:flex;align-items:flex-end;gap:12px}.score-number{font:800 48px Manrope;letter-spacing:-.06em;line-height:1}.score-denom{color:var(--muted);font-size:12px;padding-bottom:6px}.verdict-label{font:750 17px Manrope;margin-top:9px}.conclusion{font-size:13px;line-height:1.65;color:var(--muted);margin:12px 0 0}.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}.model-card{border:1px solid var(--line);border-radius:13px;padding:15px;background:var(--panel)}.model-title{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}.model-score{font:800 25px Manrope;margin:8px 0 2px}.model-verdict{font-size:12px;font-weight:700;margin-bottom:9px}.model-card ul{padding-left:17px;margin:0;color:var(--muted);font-size:12px;line-height:1.55}.model-card li{margin:0 0 6px}.signals{border:1px solid var(--line);border-radius:13px;padding:14px;margin-top:13px}.signals h3{font:700 13px Manrope;margin:0 0 9px}.signal{font-size:12px;color:var(--muted);padding:6px 0;border-top:1px solid var(--line);line-height:1.5}.signal:first-of-type{border-top:0}.signal b{color:var(--amber);font-weight:700}.no-signals{font-size:12px;color:var(--muted)}.result-actions{display:flex;gap:9px;margin-top:13px}.secondary{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:transparent;color:var(--text);font-size:12px;font-weight:700}.history-toggle{position:fixed;left:0;top:46%;z-index:5;border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:var(--panel);color:var(--text);padding:12px 9px;writing-mode:vertical-rl;font-size:11px;letter-spacing:.08em}.history-drawer{position:fixed;z-index:8;left:0;top:0;bottom:0;width:min(340px,88vw);background:var(--panel);border-right:1px solid var(--line);box-shadow:20px 0 60px #0005;padding:22px;transform:translateX(-105%);transition:transform .25s ease;overflow:auto}.history-drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.drawer-head h3{font:750 17px Manrope;margin:0}.history-item{border:1px solid var(--line);border-radius:10px;padding:11px;margin:8px 0;cursor:pointer}.history-item:hover{border-color:var(--teal)}.history-item strong{font-size:12px;display:block}.history-item span{font-size:11px;color:var(--muted)}.history-empty{font-size:12px;color:var(--muted);line-height:1.5}.footer{display:flex;justify-content:space-between;gap:12px;margin-top:22px;color:var(--muted);font-size:11px}.mobile-switch{display:none}.error-note{display:none;margin:12px 0 0;padding:12px;border:1px solid color-mix(in srgb,var(--red) 45%,var(--line));border-radius:10px;color:var(--red);font-size:12px;line-height:1.5}
+@media(max-width:850px){.shell{padding:18px 15px 28px}.topbar{margin-bottom:20px}.brand img{width:158px}.brand-note{display:none}.layout{grid-template-columns:1fr}.input-panel{position:static}.result-panel{min-height:360px}.mobile-switch{display:flex;gap:7px;margin-bottom:12px}.mobile-switch button{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:9px;padding:10px;font-weight:700}.mobile-switch button.active{color:var(--text);border-color:var(--teal)}.layout[data-mobile="input"] .result-panel{display:none}.layout[data-mobile="results"] .input-panel{display:none}.history-toggle{top:auto;bottom:15px;left:12px;writing-mode:horizontal-tb;border:1px solid var(--line);border-radius:30px;padding:10px 13px}.footer{padding-left:55px}.model-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.tools{gap:6px}.tool{padding:8px;font-size:11px}.input-panel,.result-panel{padding:17px}.panel h1{font-size:23px}.model-grid{grid-template-columns:1fr}.score-number{font-size:43px}.footer{display:block;line-height:1.7}}
 </style>
 </head>
 <body>
-  <header>
-    <h1>TrustLens</h1>
-    <p class="sub">Paste a crisis-related message or drop an image to check it against two independent AI models.</p>
+<div class="shell">
+  <header class="topbar">
+    <div class="brand">
+      <img src="/trustlens-logo.svg" alt="TrustLens">
+      <span class="brand-note" data-i18n="tagline">Check before you trust.</span>
+    </div>
+    <div class="tools">
+      <select class="tool" id="languageSelect" aria-label="Language">
+        <option value="en">English</option><option value="hi">हिन्दी</option><option value="mr">मराठी</option>
+      </select>
+      <button class="tool" id="themeToggle" type="button" aria-label="Toggle theme">Light mode</button>
+    </div>
   </header>
 
-  <div class="tabs">
-    <div class="tab active" id="tabText" onclick="switchTab('text')">💬 Text message</div>
-    <div class="tab" id="tabImage" onclick="switchTab('image')">🖼️ Image</div>
+  <div class="mobile-switch" id="mobileSwitch">
+    <button class="active" data-mobile-target="input" data-i18n="inputTab">Input</button>
+    <button data-mobile-target="results" data-i18n="resultsTab">Results</button>
   </div>
 
-  <textarea id="textInput" rows="5" placeholder="Paste the message here..."></textarea>
-
-  <div class="dropzone" id="dropzone" style="display:none" onclick="document.getElementById('imageInput').click()">
-    <div class="icon">📤</div>
-    <div><strong>Click to upload</strong> or drag an image here</div>
-    <div class="hint">JPG, PNG, or WEBP</div>
-    <img id="previewImg" class="preview" style="display:none">
-  </div>
-  <input id="imageInput" type="file" accept="image/*">
-
-  <button class="primary" id="checkBtn" onclick="checkContent()">Check trustworthiness</button>
-
-  <div class="loading" id="loading"><span class="spinner"></span>Running both models in parallel...</div>
-
-  <div class="result" id="result">
-    <div class="verdict-banner">
-      <div class="score" id="scoreVal">—</div>
-      <div class="verdict" id="verdictVal"></div>
-      <div class="scale">Trust score out of 100 — combined from both models</div>
-    </div>
-    <div class="disagree-banner" id="disagreeBanner" style="display:none">
-      ⚠️ The two models disagree significantly — treat this result with extra caution and use your own judgment.
-    </div>
-    <div class="model-grid">
-      <div class="model-card">
-        <div class="model-name">Gemini 3.5 Flash-Lite</div>
-        <div class="model-score" id="geminiScore">—</div>
-        <div class="model-verdict" id="geminiVerdict"></div>
-        <ul id="geminiReasons"></ul>
+  <main class="layout" id="layout" data-mobile="input">
+    <section class="panel input-panel">
+      <div class="eyebrow" data-i18n="workspace">Verification workspace</div>
+      <h1 data-i18n="headline">Look closer. Share smarter.</h1>
+      <p class="intro" data-i18n="intro">Check suspicious messages and images with two independent AI models and a quick pattern scan.</p>
+      <div class="mode-tabs">
+        <button class="mode-tab active" id="tabText" type="button" data-i18n="textMode">Text message</button>
+        <button class="mode-tab" id="tabImage" type="button" data-i18n="imageMode">Image / screenshot</button>
       </div>
-      <div class="model-card">
-        <div class="model-name" id="groqModelLabel">Groq</div>
-        <div class="model-score" id="groqScore">—</div>
-        <div class="model-verdict" id="groqVerdict"></div>
-        <ul id="groqReasons"></ul>
+      <textarea class="text-area" id="textInput" data-i18n-placeholder="placeholder" placeholder="Paste the message or claim here..."></textarea>
+      <div class="dropzone" id="dropzone" hidden>
+        <div>
+          <div class="drop-icon">⌁</div>
+          <strong data-i18n="dropTitle">Drop an image here, or browse</strong>
+          <div class="hint" data-i18n="dropHint">JPG, PNG or WEBP · Up to 8 MB</div>
+          <input class="file-input" id="imageInput" type="file" accept="image/jpeg,image/png,image/webp">
+          <img class="preview" id="previewImg" alt="Selected image preview">
+        </div>
       </div>
-    </div>
-  </div>
+      <div class="actions">
+        <button class="primary" id="checkBtn" type="button" data-i18n="check">Check trustworthiness</button>
+        <button class="clear-btn" id="clearBtn" type="button" data-i18n="clear">Clear</button>
+      </div>
+      <div class="error-note" id="errorNote" role="alert"></div>
+      <p class="privacy-note" data-i18n="privacy">Your session history stays only in this open page and disappears when you refresh. Analysis records may be stored without the submitted content for aggregate diagnostics.</p>
+    </section>
+
+    <section class="panel result-panel" id="resultPanel">
+      <div class="result-head"><h2 data-i18n="resultTitle">Analysis</h2><span class="status" id="resultStatus" data-i18n="waiting">Waiting for input</span></div>
+      <div class="empty-state" id="emptyState">
+        <div>
+          <div class="empty-mark">⌕</div>
+          <strong data-i18n="emptyTitle">Nothing to inspect yet</strong>
+          <span data-i18n="emptyText">Add a message or image to begin your check.</span>
+        </div>
+      </div>
+      <div class="loading-state" id="loadingState">
+        <div><div class="lens-loader"></div><div class="scan-copy" data-i18n="analysing">ANALYSING SIGNALS</div><p class="hint" data-i18n="wait">Comparing independent model responses…</p></div>
+      </div>
+      <div class="result-content" id="resultContent">
+        <div class="verdict-card" id="verdictCard">
+          <div class="scoreline"><div class="score-number" id="scoreValue">—</div><div class="score-denom" data-i18n="outOf">/ 100 trust signal</div></div>
+          <div class="verdict-label" id="verdictValue"></div>
+          <p class="conclusion" id="conclusionText"></p>
+        </div>
+        <div class="model-grid">
+          <article class="model-card">
+            <div class="model-title">Gemini</div><div class="model-score" id="geminiScore">—</div><div class="model-verdict" id="geminiVerdict"></div><ul id="geminiReasons"></ul>
+          </article>
+          <article class="model-card">
+            <div class="model-title" id="secondModelTitle">Second model</div><div class="model-score" id="secondScore">—</div><div class="model-verdict" id="secondVerdict"></div><ul id="secondReasons"></ul>
+          </article>
+        </div>
+        <div class="signals">
+          <h3 data-i18n="signalsTitle">Quick pattern check</h3>
+          <div id="signalsList" class="no-signals"></div>
+        </div>
+        <div class="result-actions">
+          <button class="secondary" id="shareBtn" type="button" data-i18n="share">Create share card</button>
+          <button class="secondary" id="newCheckBtn" type="button" data-i18n="newCheck">New check</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer"><span data-i18n="disclaimer">Scores are a signal, not a verdict.</span><span>TrustLens · Independent signals, human judgment</span></footer>
+</div>
+
+<button class="history-toggle" id="historyToggle" type="button" data-i18n="history">Session history</button>
+<aside class="history-drawer" id="historyDrawer" aria-label="Session history">
+  <div class="drawer-head"><h3 data-i18n="historyTitle">This session</h3><button class="tool" id="closeHistory" type="button" aria-label="Close">×</button></div>
+  <p class="history-empty" id="historyEmpty" data-i18n="historyEmpty">Checks from this open page appear here. Refreshing clears this list.</p>
+  <div id="historyList"></div>
+</aside>
 
 <script>
-  const API_URL = "/api/check";
-  let mode = "text";
-  let imageBase64 = null;
-
-  function switchTab(m) {
-    mode = m;
-    document.getElementById("tabText").classList.toggle("active", m === "text");
-    document.getElementById("tabImage").classList.toggle("active", m === "image");
-    document.getElementById("textInput").style.display = m === "text" ? "block" : "none";
-    document.getElementById("dropzone").style.display = m === "image" ? "block" : "none";
-  }
-
-  function scoreClass(score) {
-    if (score >= 70) return "score-high";
-    if (score >= 40) return "score-mid";
-    return "score-low";
-  }
-
-  function fileToBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(reader.result.split(",")[1]);
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  async function handleFile(file) {
-    if (!file || !file.type.startsWith("image/")) return;
-    imageBase64 = await fileToBase64(file);
-    const previewImg = document.getElementById("previewImg");
-    previewImg.src = `data:${file.type};base64,${imageBase64}`;
-    previewImg.style.display = "block";
-  }
-
-  const dropzone = document.getElementById("dropzone");
-  const imageInput = document.getElementById("imageInput");
-  imageInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
-  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
-  dropzone.addEventListener("drop", (e) => {
-    e.preventDefault();
-    dropzone.classList.remove("dragover");
-    const file = e.dataTransfer.files[0];
-    if (file) handleFile(file);
-  });
-
-  async function checkContent() {
-    const btn = document.getElementById("checkBtn");
-    const resultBox = document.getElementById("result");
-    const loading = document.getElementById("loading");
-    resultBox.style.display = "none";
-
-    let payload;
-    if (mode === "text") {
-      const text = document.getElementById("textInput").value.trim();
-      if (!text) { alert("Please paste a message first."); return; }
-      payload = { type: "text", content: text };
-    } else {
-      if (!imageBase64) { alert("Please choose or drop an image first."); return; }
-      payload = { type: "image", content: imageBase64 };
-    }
-
-    btn.disabled = true;
-    loading.style.display = "block";
-
-    try {
-      const res = await fetch(API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (data.error) { alert(data.error); return; }
-
-      document.getElementById("groqModelLabel").textContent =
-        mode === "image" ? "Groq — Llama 4 Maverick (Vision)" : "Groq — GPT-OSS 120B";
-
-      const scoreVal = document.getElementById("scoreVal");
-      scoreVal.textContent = data.finalScore;
-      scoreVal.className = "score " + scoreClass(data.finalScore);
-      document.getElementById("verdictVal").textContent = data.finalVerdict;
-
-      document.getElementById("disagreeBanner").style.display = data.disagreement ? "flex" : "none";
-
-      fillModelCard("gemini", data.gemini);
-      fillModelCard("groq", data.groq);
-
-      resultBox.style.display = "block";
-    } catch (e) {
-      alert("Something went wrong. Check the browser console and your API keys.");
-      console.error(e);
-    } finally {
-      btn.disabled = false;
-      loading.style.display = "none";
-    }
-  }
-
-  function fillModelCard(prefix, modelData) {
-    const scoreEl = document.getElementById(prefix + "Score");
-    scoreEl.textContent = modelData.score;
-    scoreEl.className = "model-score " + scoreClass(modelData.score);
-    document.getElementById(prefix + "Verdict").textContent = modelData.verdict;
-    const ul = document.getElementById(prefix + "Reasons");
-    ul.innerHTML = "";
-    modelData.reasons.forEach(r => {
-      const li = document.createElement("li");
-      li.textContent = r;
-      ul.appendChild(li);
-    });
-  }
+const API_URL="/api/check";
+const translations={
+ en:{tagline:"Check before you trust.",inputTab:"Input",resultsTab:"Results",workspace:"Verification workspace",headline:"Look closer. Share smarter.",intro:"Check suspicious messages and images with two independent AI models and a quick pattern scan.",textMode:"Text message",imageMode:"Image / screenshot",placeholder:"Paste the message or claim here...",dropTitle:"Drop an image here, or browse",dropHint:"JPG, PNG or WEBP · Up to 8 MB",check:"Check trustworthiness",clear:"Clear",privacy:"Your session history stays only in this open page and disappears when you refresh. Analysis records may be stored without the submitted content for aggregate diagnostics.",resultTitle:"Analysis",waiting:"Waiting for input",emptyTitle:"Nothing to inspect yet",emptyText:"Add a message or image to begin your check.",analysing:"ANALYSING SIGNALS",wait:"Comparing independent model responses…",outOf:"/ 100 trust signal",signalsTitle:"Quick pattern check",share:"Create share card",newCheck:"New check",disclaimer:"Scores are a signal, not a verdict.",history:"Session history",historyTitle:"This session",historyEmpty:"Checks from this open page appear here. Refreshing clears this list.",retry:"Sorry, one of our AI models may have dozed off. Please try again.",noFlags:"No matching patterns found. This does not prove the content is safe.",flags:"Pattern flags are clues, not proof. Review the content and source yourself.",modelFail:"One of our AI models seems to be taking a tiny nap. Please retry."},
+ hi:{tagline:"भरोसा करने से पहले जाँचें।",inputTab:"इनपुट",resultsTab:"परिणाम",workspace:"जाँच कार्यक्षेत्र",headline:"ध्यान से देखें। समझदारी से साझा करें।",intro:"संदिग्ध संदेशों और तस्वीरों को दो AI मॉडल और त्वरित पैटर्न जाँच से परखें।",textMode:"टेक्स्ट संदेश",imageMode:"तस्वीर / स्क्रीनशॉट",placeholder:"संदेश या दावा यहाँ पेस्ट करें...",dropTitle:"तस्वीर यहाँ छोड़ें या चुनें",dropHint:"JPG, PNG या WEBP · अधिकतम 8 MB",check:"विश्वसनीयता जाँचें",clear:"साफ़ करें",privacy:"इस पेज की हिस्ट्री केवल इसी खुले सेशन में रहती है और रिफ्रेश पर मिट जाती है।",resultTitle:"विश्लेषण",waiting:"इनपुट की प्रतीक्षा",emptyTitle:"अभी जाँचने के लिए कुछ नहीं",emptyText:"जाँच शुरू करने के लिए संदेश या तस्वीर जोड़ें।",analysing:"संकेतों का विश्लेषण",wait:"दो स्वतंत्र मॉडल के जवाबों की तुलना…",outOf:"/ 100 भरोसा संकेत",signalsTitle:"त्वरित पैटर्न जाँच",share:"शेयर कार्ड बनाएँ",newCheck:"नई जाँच",disclaimer:"स्कोर एक संकेत है, अंतिम निर्णय नहीं।",history:"सेशन हिस्ट्री",historyTitle:"यह सेशन",historyEmpty:"इस पेज की जाँच यहाँ दिखेंगी। रिफ्रेश करने पर सूची मिट जाएगी।",retry:"लगता है हमारा एक AI मॉडल थोड़ी देर के लिए सो गया। कृपया फिर कोशिश करें।",noFlags:"कोई मेल खाता पैटर्न नहीं मिला। इसका अर्थ यह नहीं कि सामग्री सुरक्षित है।",flags:"ये संकेत हैं, प्रमाण नहीं। सामग्री और स्रोत की स्वयं जाँच करें।",modelFail:"हमारा एक AI मॉडल शायद छोटी-सी झपकी ले रहा है। फिर कोशिश करें।"},
+ mr:{tagline:"विश्वास ठेवण्यापूर्वी तपासा.",inputTab:"इनपुट",resultsTab:"निकाल",workspace:"तपासणी कार्यक्षेत्र",headline:"अधिक नीट पाहा. विचारपूर्वक शेअर करा.",intro:"संशयास्पद संदेश आणि प्रतिमा दोन स्वतंत्र AI मॉडेल्स व जलद पॅटर्न तपासणीने तपासा.",textMode:"मजकूर संदेश",imageMode:"प्रतिमा / स्क्रीनशॉट",placeholder:"संदेश किंवा दावा येथे पेस्ट करा...",dropTitle:"प्रतिमा येथे टाका किंवा निवडा",dropHint:"JPG, PNG किंवा WEBP · कमाल 8 MB",check:"विश्वासार्हता तपासा",clear:"पुसून टाका",privacy:"या पेजचा इतिहास फक्त सुरू असलेल्या सेशनमध्ये राहतो आणि रिफ्रेश केल्यावर पुसला जातो.",resultTitle:"विश्लेषण",waiting:"इनपुटची प्रतीक्षा",emptyTitle:"तपासण्यासाठी अजून काही नाही",emptyText:"तपासणी सुरू करण्यासाठी संदेश किंवा प्रतिमा जोडा.",analysing:"संकेतांचे विश्लेषण",wait:"दोन स्वतंत्र मॉडेल्सच्या उत्तरांची तुलना…",outOf:"/ 100 विश्वास संकेत",signalsTitle:"जलद पॅटर्न तपासणी",share:"शेअर कार्ड तयार करा",newCheck:"नवीन तपासणी",disclaimer:"स्कोअर हा संकेत आहे, अंतिम निर्णय नाही.",history:"सेशन इतिहास",historyTitle:"हे सेशन",historyEmpty:"या पेजवरील तपासण्या येथे दिसतील. रिफ्रेश केल्यावर यादी पुसली जाईल.",retry:"आपले एक AI मॉडेल कदाचित थोडी डुलकी घेत आहे. कृपया पुन्हा प्रयत्न करा.",noFlags:"जुळणारे पॅटर्न आढळले नाहीत. याचा अर्थ सामग्री सुरक्षित आहे असा नाही.",flags:"हे संकेत आहेत, पुरावा नाही. सामग्री आणि स्रोत स्वतः तपासा.",modelFail:"आपले एक AI मॉडेल कदाचित थोडी विश्रांती घेत आहे. पुन्हा प्रयत्न करा."}
+};
+let mode="text",imageDataUrl=null,history=[],latestResult=null,latestLabel="",language="en";
+const $=id=>document.getElementById(id);
+function t(key){return translations[language][key]||translations.en[key]||key}
+function applyLanguage(){document.querySelectorAll("[data-i18n]").forEach(el=>el.textContent=t(el.dataset.i18n));document.querySelectorAll("[data-i18n-placeholder]").forEach(el=>el.placeholder=t(el.dataset.i18nPlaceholder));document.documentElement.lang=language}
+$("languageSelect").addEventListener("change",e=>{language=e.target.value;applyLanguage()});
+$("themeToggle").addEventListener("click",()=>{const light=document.documentElement.dataset.theme!=="light";document.documentElement.dataset.theme=light?"light":"dark";$("themeToggle").textContent=light?"Dark mode":"Light mode"});
+function switchMode(next){mode=next;$("tabText").classList.toggle("active",mode==="text");$("tabImage").classList.toggle("active",mode==="image");$("textInput").hidden=mode!=="text";$("dropzone").hidden=mode!=="image"}
+$("tabText").addEventListener("click",()=>switchMode("text"));$("tabImage").addEventListener("click",()=>switchMode("image"));
+function fileToDataUrl(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file)})}
+async function acceptFile(file){if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){showError("Please use a JPG, PNG or WEBP image.");return}if(file.size>8*1024*1024){showError("This image is larger than 8 MB. Please choose a smaller file.");return}imageDataUrl=await fileToDataUrl(file);$("previewImg").src=imageDataUrl;$("previewImg").style.display="block";$("dropzone").querySelector(".drop-icon").style.display="none";$("dropzone").querySelector("strong").textContent=file.name}
+$("dropzone").addEventListener("click",e=>{if(e.target.id!=="imageInput")$("imageInput").click()});
+$("imageInput").addEventListener("change",e=>acceptFile(e.target.files[0]));
+["dragover","dragenter"].forEach(ev=>$("dropzone").addEventListener(ev,e=>{e.preventDefault();$("dropzone").classList.add("drag")}));
+["dragleave","drop"].forEach(ev=>$("dropzone").addEventListener(ev,e=>{e.preventDefault();$("dropzone").classList.remove("drag")}));
+$("dropzone").addEventListener("drop",e=>acceptFile(e.dataTransfer.files[0]));
+function scoreClass(score){return score>=70?"good":score>=40?"mid":"bad"}
+function showError(message){$("errorNote").textContent=message;$("errorNote").style.display="block"}
+function hideError(){$("errorNote").style.display="none"}
+function setBusy(busy){$("checkBtn").disabled=busy;$("loadingState").style.display=busy?"grid":"none";$("emptyState").style.display=busy?"none":"none";$("resultContent").style.display="none";$("resultStatus").textContent=busy?t("analysing"):t("waiting")}
+function fillModel(prefix,data){$(prefix+"Score").textContent=data.score+"/100";$(prefix+"Score").style.color=data.score>=70?"var(--green)":data.score>=40?"var(--amber)":"var(--red)";$(prefix+"Verdict").textContent=data.verdict;const ul=$(prefix+"Reasons");ul.replaceChildren();data.reasons.forEach(reason=>{const li=document.createElement("li");li.textContent=reason;ul.appendChild(li)})}
+function showResult(data,label){latestResult=data;latestLabel=label;$("loadingState").style.display="none";$("emptyState").style.display="none";$("resultContent").style.display="block";$("resultStatus").textContent=t("resultTitle");$("scoreValue").textContent=data.finalScore;$("scoreValue").style.color=data.finalScore>=70?"var(--green)":data.finalScore>=40?"var(--amber)":"var(--red)";$("verdictValue").textContent=translatedVerdict(data.finalVerdict);$("conclusionText").textContent=(data.conclusion||[]).join(" ");$("verdictCard").classList.remove("reveal");void $("verdictCard").offsetWidth;$("verdictCard").classList.add("reveal");fillModel("gemini",data.gemini);fillModel("second",data.secondModel);$("secondModelTitle").textContent=data.secondModel.provider;
+const list=$("signalsList");list.replaceChildren();if(!data.signals?.length){list.textContent=t("noFlags")}else{data.signals.forEach(flag=>{const row=document.createElement("div");row.className="signal";const b=document.createElement("b");b.textContent=flag.label+" — ";row.append(b,document.createTextNode(flag.explanation));list.appendChild(row)});const note=document.createElement("div");note.className="signal";note.textContent=t("flags");list.appendChild(note)}
+}
+function translatedVerdict(v){if(language==="hi")return v==="Likely Trustworthy"?"संभवतः भरोसेमंद":v==="Likely Scam"?"संभवतः धोखाधड़ी":"अनिश्चित";if(language==="mr")return v==="Likely Trustworthy"?"बहुधा विश्वासार्ह":v==="Likely Scam"?"बहुधा फसवणूक":"अनिश्चित";return v}
+async function checkContent(){hideError();let content;if(mode==="text"){content=$("textInput").value.trim();if(!content){showError("Please paste a message first.");return}}else{if(!imageDataUrl){showError("Please choose or drop an image first.");return}content=imageDataUrl}
+setBusy(true);$("resultStatus").textContent=t("analysing");
+try{const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:mode,content,language})});const data=await response.json();if(!response.ok||data.error)throw new Error(data.error||t("modelFail"));showResult(data,mode);history.unshift({id:data.id,type:mode,score:data.finalScore,verdict:data.finalVerdict,label:mode==="text"?$("textInput").value.trim().slice(0,58):"Image check",data});renderHistory();$("layout").dataset.mobile="results"}catch(error){$("loadingState").style.display="none";$("emptyState").style.display="grid";$("resultStatus").textContent=t("waiting");showError(error.message||t("modelFail"))}finally{$("checkBtn").disabled=false}}
+$("checkBtn").addEventListener("click",checkContent);
+function clearInput(){ $("textInput").value="";imageDataUrl=null;$("imageInput").value="";$("previewImg").removeAttribute("src");$("previewImg").style.display="none";$("dropzone").querySelector(".drop-icon").style.display="grid";$("dropzone").querySelector("strong").textContent=t("dropTitle");hideError();$("resultContent").style.display="none";$("loadingState").style.display="none";$("emptyState").style.display="grid";$("resultStatus").textContent=t("waiting");latestResult=null}
+$("clearBtn").addEventListener("click",clearInput);$("newCheckBtn").addEventListener("click",()=>{$("layout").dataset.mobile="input";clearInput()});
+function renderHistory(){const list=$("historyList");list.replaceChildren();$("historyEmpty").style.display=history.length?"none":"block";history.forEach(item=>{const el=document.createElement("div");el.className="history-item";const title=document.createElement("strong");title.textContent=item.label||"Check";const sub=document.createElement("span");sub.textContent=`${item.verdict} · ${item.score}/100`;el.append(title,sub);el.addEventListener("click",()=>{showResult(item.data,item.type);$("historyDrawer").classList.remove("open");$("layout").dataset.mobile="results"});list.appendChild(el)})}
+$("historyToggle").addEventListener("click",()=>$("historyDrawer").classList.add("open"));$("closeHistory").addEventListener("click",()=>$("historyDrawer").classList.remove("open"));
+document.querySelectorAll("[data-mobile-target]").forEach(btn=>btn.addEventListener("click",()=>{$("layout").dataset.mobile=btn.dataset.mobileTarget;document.querySelectorAll("[data-mobile-target]").forEach(x=>x.classList.toggle("active",x===btn))}));
+async function createShareCard(){if(!latestResult)return;const data=latestResult,canvas=document.createElement("canvas");canvas.width=1200;canvas.height=630;const ctx=canvas.getContext("2d");ctx.fillStyle="#11191b";ctx.fillRect(0,0,1200,630);ctx.fillStyle="#1b292a";ctx.fillRect(52,52,1096,526);ctx.strokeStyle="#41615b";ctx.lineWidth=2;ctx.strokeRect(52,52,1096,526);ctx.fillStyle="#b1f0df";ctx.font="700 34px Manrope, sans-serif";ctx.fillText("TRUSTLENS",94,125);ctx.fillStyle="#9aadaa";ctx.font="24px 'DM Sans', sans-serif";ctx.fillText("CHECK BEFORE YOU TRUST",94,166);ctx.fillStyle=data.finalScore>=70?"#8ad8ae":data.finalScore>=40?"#e9c27e":"#f18e86";ctx.font="800 100px Manrope, sans-serif";ctx.fillText(String(data.finalScore),94,315);ctx.fillStyle="#edf4f1";ctx.font="700 34px Manrope, sans-serif";ctx.fillText(translatedVerdict(data.finalVerdict),94,375);ctx.fillStyle="#b8c6c1";ctx.font="24px 'DM Sans', sans-serif";const lines=wrapText(ctx,(data.conclusion||[]).join(" "),94,430,980,37);lines.slice(0,3).forEach((line,i)=>ctx.fillText(line,94,430+i*37));ctx.fillStyle="#9aadaa";ctx.font="18px 'DM Sans', sans-serif";ctx.fillText("Scores are a signal, not a verdict. · TrustLens",94,535);const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/png"));const file=new File([blob],"trustlens-result.png",{type:"image/png"});if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file],title:"TrustLens result",text:"A TrustLens check result"});return}catch(e){if(e.name==="AbortError")return}}const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="trustlens-result.png";a.click();URL.revokeObjectURL(url)}
+function wrapText(ctx,text,x,y,maxWidth,lineHeight){const words=text.split(/\s+/),lines=[];let line="";for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}if(line)lines.push(line);return lines}
+$("shareBtn").addEventListener("click",createShareCard);
+applyLanguage();
 </script>
 </body>
 </html>
