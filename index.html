@@ -6,72 +6,163 @@
 <title>TrustLens — Crisis Misinformation Detector</title>
 <style>
   :root {
-    --bg: #ffffff; --text: #1a1a1a; --muted: #666; --border: #ddd;
-    --accent: #2563eb; --danger: #dc2626; --success: #16a34a;
+    --bg: #f7f8fa; --card: #ffffff; --text: #16181d; --muted: #6b7280; --border: #e5e7eb;
+    --accent: #2563eb; --accent-dark: #1d4ed8; --danger: #dc2626; --warn: #d97706; --success: #16a34a;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #111; --text: #f1f1f1; --muted: #999; --border: #333; }
+    :root { --bg: #0b0d12; --card: #15181f; --text: #f1f2f4; --muted: #9aa1ad; --border: #262b35; }
   }
+  * { box-sizing: border-box; }
   body {
-    font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto;
-    padding: 2rem 1rem; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+    max-width: 760px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem;
+    background: var(--bg); color: var(--text);
   }
-  h1 { font-size: 1.5rem; margin-bottom: 0.25rem; }
-  p.sub { color: var(--muted); margin-top: 0; }
-  textarea, input[type=file] {
-    width: 100%; padding: 0.75rem; margin-top: 1rem; border-radius: 8px;
-    border: 1px solid var(--border); background: transparent; color: var(--text);
-    font-size: 1rem; box-sizing: border-box;
+  header { margin-bottom: 1.75rem; }
+  h1 { font-size: 1.75rem; margin: 0 0 0.25rem; letter-spacing: -0.02em; }
+  p.sub { color: var(--muted); margin: 0; font-size: 0.95rem; }
+
+  .tabs { display: flex; gap: 0.5rem; margin: 1.5rem 0 1rem; }
+  .tab {
+    flex: 1; text-align: center; padding: 0.65rem 1rem; border-radius: 10px;
+    border: 1px solid var(--border); cursor: pointer; font-weight: 600; font-size: 0.9rem;
+    background: var(--card); color: var(--muted); transition: all 0.15s ease;
   }
-  button {
-    margin-top: 1rem; padding: 0.75rem 1.5rem; border-radius: 8px; border: none;
-    background: var(--accent); color: white; font-size: 1rem; cursor: pointer;
+  .tab.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  textarea {
+    width: 100%; padding: 0.9rem; border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card); color: var(--text); font-size: 0.95rem; resize: vertical;
+    font-family: inherit; box-shadow: var(--shadow);
   }
-  button:disabled { opacity: 0.5; cursor: not-allowed; }
-  .result {
-    margin-top: 1.5rem; padding: 1rem; border-radius: 8px; border: 1px solid var(--border);
-    display: none;
+  textarea:focus { outline: none; border-color: var(--accent); }
+
+  .dropzone {
+    border: 2px dashed var(--border); border-radius: 14px; padding: 2.5rem 1rem;
+    text-align: center; cursor: pointer; background: var(--card); transition: all 0.15s ease;
   }
-  .score { font-size: 2rem; font-weight: bold; }
-  .reasons { margin-top: 0.5rem; color: var(--muted); font-size: 0.9rem; }
-  .disagree { color: var(--danger); font-weight: bold; margin-top: 0.5rem; }
-  .tabs { display: flex; gap: 0.5rem; margin-top: 1rem; }
-  .tab { padding: 0.5rem 1rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; }
-  .tab.active { background: var(--accent); color: white; border-color: var(--accent); }
+  .dropzone.dragover { border-color: var(--accent); background: rgba(37,99,235,0.06); }
+  .dropzone .icon { font-size: 2rem; margin-bottom: 0.5rem; }
+  .dropzone .hint { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; }
+  .dropzone img.preview { max-width: 100%; max-height: 220px; border-radius: 10px; margin-top: 0.75rem; }
+  input[type=file] { display: none; }
+
+  button.primary {
+    margin-top: 1.1rem; width: 100%; padding: 0.85rem 1.5rem; border-radius: 12px; border: none;
+    background: var(--accent); color: white; font-size: 1rem; font-weight: 600; cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  button.primary:hover:not(:disabled) { background: var(--accent-dark); }
+  button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+  .result { margin-top: 1.75rem; display: none; }
+  .verdict-banner {
+    border-radius: 14px; padding: 1.25rem; text-align: center; box-shadow: var(--shadow);
+    border: 1px solid var(--border); background: var(--card);
+  }
+  .verdict-banner .score { font-size: 2.75rem; font-weight: 800; line-height: 1; }
+  .verdict-banner .verdict { font-size: 1rem; font-weight: 700; margin-top: 0.35rem; }
+  .verdict-banner .scale { font-size: 0.8rem; color: var(--muted); margin-top: 0.4rem; }
+
+  .disagree-banner {
+    margin-top: 0.85rem; padding: 0.75rem 1rem; border-radius: 10px; font-size: 0.85rem;
+    background: rgba(217,119,6,0.1); border: 1px solid rgba(217,119,6,0.35); color: var(--warn);
+    display: flex; align-items: center; gap: 0.5rem; font-weight: 600;
+  }
+
+  .model-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.85rem; margin-top: 1.25rem; }
+  @media (max-width: 560px) { .model-grid { grid-template-columns: 1fr; } }
+  .model-card {
+    background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+    padding: 1.1rem; box-shadow: var(--shadow);
+  }
+  .model-card .model-name { font-size: 0.8rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .model-card .model-score { font-size: 1.6rem; font-weight: 800; margin: 0.3rem 0; }
+  .model-card .model-verdict { font-size: 0.85rem; font-weight: 600; margin-bottom: 0.6rem; }
+  .model-card ul { margin: 0; padding-left: 1.1rem; font-size: 0.85rem; color: var(--muted); line-height: 1.5; }
+  .model-card ul li { margin-bottom: 0.3rem; }
+
+  .score-high { color: var(--success); }
+  .score-mid { color: var(--warn); }
+  .score-low { color: var(--danger); }
+
+  .loading { text-align: center; color: var(--muted); font-size: 0.9rem; padding: 1rem; display: none; }
+  .spinner {
+    width: 18px; height: 18px; border: 2.5px solid var(--border); border-top-color: var(--accent);
+    border-radius: 50%; display: inline-block; vertical-align: middle; margin-right: 0.5rem;
+    animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
-  <h1>TrustLens</h1>
-  <p class="sub">Paste a message or upload an image to check if it's a crisis scam or manipulated media.</p>
+  <header>
+    <h1>TrustLens</h1>
+    <p class="sub">Paste a crisis-related message or drop an image to check it against two independent AI models.</p>
+  </header>
 
   <div class="tabs">
-    <div class="tab active" id="tabText" onclick="switchTab('text')">Text message</div>
-    <div class="tab" id="tabImage" onclick="switchTab('image')">Image</div>
+    <div class="tab active" id="tabText" onclick="switchTab('text')">💬 Text message</div>
+    <div class="tab" id="tabImage" onclick="switchTab('image')">🖼️ Image</div>
   </div>
 
-  <textarea id="textInput" rows="4" placeholder="Paste the message here..."></textarea>
-  <input id="imageInput" type="file" accept="image/*" style="display:none">
+  <textarea id="textInput" rows="5" placeholder="Paste the message here..."></textarea>
 
-  <button id="checkBtn" onclick="checkContent()">Check trustworthiness</button>
+  <div class="dropzone" id="dropzone" style="display:none" onclick="document.getElementById('imageInput').click()">
+    <div class="icon">📤</div>
+    <div><strong>Click to upload</strong> or drag an image here</div>
+    <div class="hint">JPG, PNG, or WEBP</div>
+    <img id="previewImg" class="preview" style="display:none">
+  </div>
+  <input id="imageInput" type="file" accept="image/*">
+
+  <button class="primary" id="checkBtn" onclick="checkContent()">Check trustworthiness</button>
+
+  <div class="loading" id="loading"><span class="spinner"></span>Running both models in parallel...</div>
 
   <div class="result" id="result">
-    <div>Trust score: <span class="score" id="scoreVal"></span>/100</div>
-    <div class="reasons" id="reasonsVal"></div>
-    <div class="disagree" id="disagreeVal"></div>
+    <div class="verdict-banner">
+      <div class="score" id="scoreVal">—</div>
+      <div class="verdict" id="verdictVal"></div>
+      <div class="scale">Trust score out of 100 — combined from both models</div>
+    </div>
+    <div class="disagree-banner" id="disagreeBanner" style="display:none">
+      ⚠️ The two models disagree significantly — treat this result with extra caution and use your own judgment.
+    </div>
+    <div class="model-grid">
+      <div class="model-card">
+        <div class="model-name">Gemini 3.5 Flash-Lite</div>
+        <div class="model-score" id="geminiScore">—</div>
+        <div class="model-verdict" id="geminiVerdict"></div>
+        <ul id="geminiReasons"></ul>
+      </div>
+      <div class="model-card">
+        <div class="model-name" id="groqModelLabel">Groq</div>
+        <div class="model-score" id="groqScore">—</div>
+        <div class="model-verdict" id="groqVerdict"></div>
+        <ul id="groqReasons"></ul>
+      </div>
+    </div>
   </div>
 
 <script>
-  // No external URL needed anymore — the backend lives in the same Vercel
-  // project at /api/check, so a relative path just works after deploy.
   const API_URL = "/api/check";
-
   let mode = "text";
+  let imageBase64 = null;
+
   function switchTab(m) {
     mode = m;
     document.getElementById("tabText").classList.toggle("active", m === "text");
     document.getElementById("tabImage").classList.toggle("active", m === "image");
     document.getElementById("textInput").style.display = m === "text" ? "block" : "none";
-    document.getElementById("imageInput").style.display = m === "image" ? "block" : "none";
+    document.getElementById("dropzone").style.display = m === "image" ? "block" : "none";
+  }
+
+  function scoreClass(score) {
+    if (score >= 70) return "score-high";
+    if (score >= 40) return "score-mid";
+    return "score-low";
   }
 
   function fileToBase64(file) {
@@ -83,51 +174,89 @@
     });
   }
 
+  async function handleFile(file) {
+    if (!file || !file.type.startsWith("image/")) return;
+    imageBase64 = await fileToBase64(file);
+    const previewImg = document.getElementById("previewImg");
+    previewImg.src = `data:${file.type};base64,${imageBase64}`;
+    previewImg.style.display = "block";
+  }
+
+  const dropzone = document.getElementById("dropzone");
+  const imageInput = document.getElementById("imageInput");
+  imageInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+  dropzone.addEventListener("dragover", (e) => { e.preventDefault(); dropzone.classList.add("dragover"); });
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+  dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    const file = e.dataTransfer.files[0];
+    if (file) handleFile(file);
+  });
+
   async function checkContent() {
     const btn = document.getElementById("checkBtn");
     const resultBox = document.getElementById("result");
-    btn.disabled = true;
-    btn.textContent = "Checking...";
+    const loading = document.getElementById("loading");
     resultBox.style.display = "none";
 
-    try {
-      let payload;
-      if (mode === "text") {
-        const text = document.getElementById("textInput").value.trim();
-        if (!text) { alert("Please paste a message first."); return; }
-        payload = { type: "text", content: text };
-      } else {
-        const file = document.getElementById("imageInput").files[0];
-        if (!file) { alert("Please choose an image first."); return; }
-        const base64 = await fileToBase64(file);
-        payload = { type: "image", content: base64 };
-      }
+    let payload;
+    if (mode === "text") {
+      const text = document.getElementById("textInput").value.trim();
+      if (!text) { alert("Please paste a message first."); return; }
+      payload = { type: "text", content: text };
+    } else {
+      if (!imageBase64) { alert("Please choose or drop an image first."); return; }
+      payload = { type: "image", content: imageBase64 };
+    }
 
+    btn.disabled = true;
+    loading.style.display = "block";
+
+    try {
       const res = await fetch(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
       const data = await res.json();
-
       if (data.error) { alert(data.error); return; }
 
-      document.getElementById("scoreVal").textContent = data.finalScore;
-      document.getElementById("scoreVal").style.color =
-        data.finalScore >= 70 ? "var(--success)" : data.finalScore >= 40 ? "orange" : "var(--danger)";
-      document.getElementById("reasonsVal").innerHTML =
-        "<b>Gemini:</b> " + data.gemini.reasons.join(", ") +
-        "<br><b>Claude:</b> " + data.claude.reasons.join(", ");
-      document.getElementById("disagreeVal").textContent =
-        data.disagreement ? "⚠ Models disagree significantly — treat with extra caution." : "";
+      document.getElementById("groqModelLabel").textContent =
+        mode === "image" ? "Groq — Llama 4 Maverick (Vision)" : "Groq — GPT-OSS 120B";
+
+      const scoreVal = document.getElementById("scoreVal");
+      scoreVal.textContent = data.finalScore;
+      scoreVal.className = "score " + scoreClass(data.finalScore);
+      document.getElementById("verdictVal").textContent = data.finalVerdict;
+
+      document.getElementById("disagreeBanner").style.display = data.disagreement ? "flex" : "none";
+
+      fillModelCard("gemini", data.gemini);
+      fillModelCard("groq", data.groq);
+
       resultBox.style.display = "block";
     } catch (e) {
-      alert("Something went wrong. Check your API_URL is set correctly.");
+      alert("Something went wrong. Check the browser console and your API keys.");
       console.error(e);
     } finally {
       btn.disabled = false;
-      btn.textContent = "Check trustworthiness";
+      loading.style.display = "none";
     }
+  }
+
+  function fillModelCard(prefix, modelData) {
+    const scoreEl = document.getElementById(prefix + "Score");
+    scoreEl.textContent = modelData.score;
+    scoreEl.className = "model-score " + scoreClass(modelData.score);
+    document.getElementById(prefix + "Verdict").textContent = modelData.verdict;
+    const ul = document.getElementById(prefix + "Reasons");
+    ul.innerHTML = "";
+    modelData.reasons.forEach(r => {
+      const li = document.createElement("li");
+      li.textContent = r;
+      ul.appendChild(li);
+    });
   }
 </script>
 </body>
