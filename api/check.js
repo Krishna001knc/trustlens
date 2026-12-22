@@ -1,4 +1,4 @@
-// TrustLens API — Vercel serverless endpoint: POST /api/check
+ // TrustLens API — Vercel serverless endpoint: POST /api/check
 // Text: Gemini + Groq. Images: Gemini + Cloudflare Workers AI (Moondream 3.1).
 // Keep all provider secrets in Vercel Environment Variables.
 
@@ -78,9 +78,10 @@ async function fetchJson(url, options, provider) {
   try {
     const response = await fetch(url, { ...options, signal: controller.signal });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const message = body?.error?.message || body?.errors?.[0]?.message || body?.message;
-      throw new Error(`${provider} request failed (${response.status})${message ? `: ${message}` : ""}`);
+    if (!response.ok || body?.success === false) {
+      const message = body?.error?.message || body?.errors?.map((item) => item.message).filter(Boolean).join("; ") || body?.message;
+      const code = body?.errors?.[0]?.code;
+      throw new Error(`${provider} request failed${response.status ? ` (HTTP ${response.status})` : ""}${code ? ` [${code}]` : ""}${message ? `: ${message}` : ""}`);
     }
     return body;
   } catch (error) {
@@ -169,12 +170,10 @@ Look closely at this image, including visible text, dates, logos, claimed organi
     },
     "Cloudflare Moondream"
   );
-  const output =
-    body?.result?.response ||
-    body?.result?.answer ||
-    body?.result?.text ||
-    body?.response ||
-    "";
+  const output = body?.result?.answer || body?.result?.response || body?.result?.text || body?.response || "";
+  if (!output) {
+    throw new Error("Cloudflare Moondream returned an empty answer. Check that the model is enabled for this account and try a smaller image.");
+  }
   return parseModelJson(output, "Cloudflare Moondream");
 }
 
@@ -261,12 +260,38 @@ module.exports = async (req, res) => {
     const safeLanguage = ["en", "hi", "mr"].includes(language) ? language : "en";
     const image = safeType === "image" ? extractImage(content) : null;
 
-    const [gemini, secondModel] = await Promise.all([
-      callGemini(safeType, safeType === "image" ? image : String(content), safeLanguage),
-      safeType === "image"
+    const secondProviderName = safeType === "image" ? "Cloudflare Workers AI · Moondream 3.1" : `Groq · ${GROQ_TEXT_MODEL}`;
+    const providerNames = ["Google Gemini", secondProviderName];
+    const tasks = [
+      () => callGemini(safeType, safeType === "image" ? image : String(content), safeLanguage),
+      () => safeType === "image"
         ? callCloudflareImage(image, safeLanguage)
         : callGroqText(String(content), safeLanguage),
-    ]);
+    ];
+    const checks = await Promise.all(tasks.map(async (run, index) => {
+      const started = Date.now();
+      try {
+        const value = await run();
+        return { status: "fulfilled", value, durationMs: Date.now() - started };
+      } catch (reason) {
+        return { status: "rejected", reason, durationMs: Date.now() - started, failedAt: new Date().toISOString() };
+      }
+    }));
+    const failures = checks.flatMap((check, index) => check.status === "rejected"
+      ? [{ provider: providerNames[index], message: String(check.reason?.message || "Unknown provider error").slice(0, 500), durationMs: check.durationMs, failedAt: check.failedAt }]
+      : []);
+    if (failures.length) {
+      const succeeded = checks.flatMap((check, index) => check.status === "fulfilled" ? [providerNames[index]] : []);
+      return res.status(503).json({
+        error: failures.length === 2 ? "Both analysis models failed. Review the details and retry." : "One analysis model failed. Review the details and retry.",
+        retry: true,
+        failedModels: failures,
+        successfulModels: succeeded,
+        modelTimings: checks.map((check, index) => ({ provider: providerNames[index], status: check.status, durationMs: check.durationMs, failedAt: check.failedAt || null })),
+      });
+    }
+    const gemini = checks[0].value;
+    const secondModel = checks[1].value;
 
     const finalScore = Math.round((gemini.score + secondModel.score) / 2);
     const disagreement = Math.abs(gemini.score - secondModel.score) > 30;
@@ -299,6 +324,7 @@ module.exports = async (req, res) => {
       conclusion,
       signals,
       gemini,
+      modelTimings: checks.map((check, index) => ({ provider: providerNames[index], status: check.status, durationMs: check.durationMs })),
       secondModel: {
         ...secondModel,
         provider: safeType === "image" ? "Cloudflare Workers AI · Moondream 3.1" : `Groq · ${GROQ_TEXT_MODEL}`,
@@ -306,9 +332,7 @@ module.exports = async (req, res) => {
     });
   } catch (error) {
     console.error("TrustLens check failed:", error);
-    const message = /configured|upload|missing|unsupported/i.test(error.message)
-      ? error.message
-      : "Sorry, one of our AI models may have dozed off. Please retry in a moment.";
+    const message = String(error?.message || "Unexpected server error. Please retry.").slice(0, 500);
     return res.status(503).json({ error: message, retry: true });
   }
 };
