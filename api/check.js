@@ -1,12 +1,12 @@
  // TrustLens API — Vercel serverless endpoint: POST /api/check
-// Text and image analysis: Gemini only.
+// Text: Dual AI Engines. Images: Primary Visual AI Engine.
 // Keep all provider secrets in Vercel Environment Variables.
 
 const { neon } = require("@neondatabase/serverless");
 const { randomUUID } = require("crypto");
 
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-
+const PRIMARY_AI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+const SECONDARY_TEXT_MODEL = process.env.GROQ_TEXT_MODEL || "openai/gpt-oss-120b";
 
 function scoreToVerdict(score) {
   if (score >= 70) return "Likely Trustworthy";
@@ -29,22 +29,22 @@ Return ONLY valid JSON with this exact shape:
 Use 2 to 4 concise, concrete reasons. Keep the verdict exactly one of: "Likely Trustworthy", "Uncertain", "Likely Scam". Write the reasons in ${outputLanguage}.`;
 }
 
-function parseModelJson(raw, provider) {
+function parseModelJson(raw) {
   const text = typeof raw === "string" ? raw : "";
   const cleaned = text.replace(/```(?:json)?/gi, "").trim();
   const match = cleaned.match(/\{[\s\S]*\}/);
   if (!match) {
-    throw new Error(`${provider} returned a response that could not be read. Please retry.`);
+    throw new Error("Our AI returned a response that could not be parsed.");
   }
   let parsed;
   try {
     parsed = JSON.parse(match[0]);
   } catch {
-    throw new Error(`${provider} returned invalid JSON. Please retry.`);
+    throw new Error("Our AI returned invalid JSON.");
   }
   const numeric = Number(parsed.score);
   if (!Number.isFinite(numeric)) {
-    throw new Error(`${provider} did not return a valid score. Please retry.`);
+    throw new Error("Our AI did not return a valid score.");
   }
   const score = Math.max(0, Math.min(100, Math.round(numeric)));
   const allowed = ["Likely Trustworthy", "Uncertain", "Likely Scam"];
@@ -53,7 +53,7 @@ function parseModelJson(raw, provider) {
     ? parsed.reasons.map((item) => String(item).trim()).filter(Boolean).slice(0, 4)
     : [];
   if (reasons.length < 2) {
-    throw new Error(`${provider} returned too little explanation. Please retry.`);
+    throw new Error("Our AI returned too little explanation.");
   }
   return { score, verdict, reasons };
 }
@@ -62,7 +62,6 @@ function extractImage(content) {
   if (typeof content !== "string") throw new Error("The image data is missing.");
   const match = content.match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/i);
   if (match) return { mimeType: match[1].toLowerCase(), base64: match[2], dataUrl: content };
-  // Backward compatibility for the previous frontend, which sent raw base64 JPEG.
   if (/^[A-Za-z0-9+/=\s]+$/.test(content)) {
     const base64 = content.replace(/\s/g, "");
     return { mimeType: "image/jpeg", base64, dataUrl: `data:image/jpeg;base64,${base64}` };
@@ -70,28 +69,27 @@ function extractImage(content) {
   throw new Error("Unsupported image format. Please upload a JPG, PNG, or WEBP image.");
 }
 
-async function fetchJson(url, options, provider) {
+async function fetchJson(url, options) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 55000);
   try {
     const response = await fetch(url, { ...options, signal: controller.signal });
     const body = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const message = body?.error?.message || body?.errors?.[0]?.message || body?.message;
-      throw new Error(`${provider} request failed (${response.status})${message ? `: ${message}` : ""}`);
+    if (!response.ok || body?.success === false) {
+      throw new Error(`AI request failed (HTTP ${response.status || 500})`);
     }
     return body;
   } catch (error) {
-    if (error.name === "AbortError") throw new Error(`${provider} took too long to respond.`);
+    if (error.name === "AbortError") throw new Error("Our AI took too long to respond.");
     throw error;
   } finally {
     clearTimeout(timeout);
   }
 }
 
-async function callGemini(type, content, language) {
+async function callPrimaryEngine(type, content, language) {
   const key = process.env.GEMINI_API_KEY;
-  if (!key) throw new Error("Gemini is not configured. Add GEMINI_API_KEY in Vercel.");
+  if (!key) throw new Error("Primary AI key is not configured.");
   const parts = type === "image"
     ? [
         { text: analysisPrompt(language) },
@@ -100,7 +98,7 @@ async function callGemini(type, content, language) {
     : [{ text: `${analysisPrompt(language)}\n\nContent to assess:\n${content}` }];
 
   const body = await fetchJson(
-    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(key)}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${PRIMARY_AI_MODEL}:generateContent?key=${encodeURIComponent(key)}`,
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -108,14 +106,34 @@ async function callGemini(type, content, language) {
         contents: [{ parts }],
         generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
       }),
-    },
-    "Gemini"
+    }
   );
   const output = body?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("\n");
-  return parseModelJson(output, "Gemini");
+  return parseModelJson(output);
 }
 
-// A transparent heuristic signal. These flags never alter the AI scores.
+async function callSecondaryTextEngine(content, language) {
+  const key = process.env.GROQ_API_KEY;
+  if (!key) throw new Error("Secondary AI key is not configured.");
+  const body = await fetchJson(
+    "https://api.groq.com/openai/v1/chat/completions",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${key}`,
+      },
+      body: JSON.stringify({
+        model: SECONDARY_TEXT_MODEL,
+        temperature: 0.2,
+        response_format: { type: "json_object" },
+        messages: [{ role: "user", content: `${analysisPrompt(language)}\n\nContent to assess:\n${content}` }],
+      }),
+    }
+  );
+  return parseModelJson(body?.choices?.[0]?.message?.content);
+}
+
 function runLightweightSignals(text) {
   const value = String(text || "");
   const patterns = [
@@ -155,24 +173,24 @@ function runLightweightSignals(text) {
 
 function conclusionFor(score, disagreement, signals, language) {
   const en = {
-    trustworthy: "Gemini found comparatively stronger trust signals, but the source still needs independent verification.",
-    uncertain: "The available evidence is incomplete. Verify the original source before acting or sharing.",
-    scam: "Gemini found several warning signs. Do not send money or sensitive information based only on this message.",
-    disagreement: "",
+    trustworthy: "Our AI found comparatively stronger trust signals, but the source still needs independent verification.",
+    uncertain: "The available evidence is mixed or incomplete. Verify the original source before acting or sharing.",
+    scam: "Our AI found several warning signs. Do not send money or sensitive information based only on this message.",
+    disagreement: "Our two AI engines reached noticeably different assessments, so treat the score as especially uncertain.",
     signals: "The quick pattern check also found wording that deserves a closer look.",
   };
   const hi = {
-    trustworthy: "Gemini को भरोसे के अपेक्षाकृत अधिक संकेत मिले, फिर भी कार्रवाई से पहले मूल स्रोत की पुष्टि करें।",
+    trustworthy: "हमारे AI को भरोसे के अपेक्षाकृत अधिक संकेत मिले, फिर भी कार्रवाई से पहले मूल स्रोत की पुष्टि करें।",
     uncertain: "उपलब्ध जानकारी अधूरी या मिली-जुली है। आगे बढ़ने या साझा करने से पहले मूल स्रोत जाँचें।",
-    scam: "Gemini को कई चेतावनी संकेत मिले। केवल इस संदेश के आधार पर पैसे या निजी जानकारी न भेजें।",
-    disagreement: "दोनों मॉडलों की राय में स्पष्ट अंतर है, इसलिए स्कोर को विशेष सावधानी से देखें।",
+    scam: "हमारे AI को कई चेतावनी संकेत मिले। केवल इस संदेश के आधार पर पैसे या निजी जानकारी न भेजें।",
+    disagreement: "हमारे दोनों AI इंजनों की राय में स्पष्ट अंतर है, इसलिए स्कोर को विशेष सावधानी से देखें।",
     signals: "त्वरित पैटर्न जाँच में भी कुछ ऐसे शब्द मिले जिनकी जाँच ज़रूरी है।",
   };
   const mr = {
-    trustworthy: "Gemini ला विश्वासार्हतेचे तुलनेने अधिक संकेत आढळले; तरीही कृती करण्यापूर्वी मूळ स्रोत तपासा.",
+    trustworthy: "आमच्या AI ला विश्वासार्हतेचे तुलनेने अधिक संकेत आढळले; तरीही कृती करण्यापूर्वी मूळ स्रोत तपासा.",
     uncertain: "उपलब्ध माहिती अपुरी किंवा संमिश्र आहे. कृती किंवा शेअर करण्यापूर्वी मूळ स्रोत तपासा.",
-    scam: "Gemini ला अनेक धोक्याचे संकेत आढळले. केवळ या संदेशावरून पैसे किंवा वैयक्तिक माहिती पाठवू नका.",
-    disagreement: "दोन्ही मॉडेलच्या निष्कर्षांत लक्षणीय फरक आहे; त्यामुळे स्कोअरबाबत अधिक सावध राहा.",
+    scam: "आमच्या AI ला अनेक धोक्याचे संकेत आढळले. केवळ या संदेशावरून पैसे किंवा वैयक्तिक माहिती पाठवू नका.",
+    disagreement: "आमच्या दोन्ही AI इंजिनांच्या निष्कर्षांत लक्षणीय फरक आहे; त्यामुळे स्कोअरबाबत अधिक सावध राहा.",
     signals: "जलद पॅटर्न तपासणीतही अधिक तपासण्यासारखे शब्द आढळले.",
   };
   const dict = language === "hi" ? hi : language === "mr" ? mr : en;
@@ -197,36 +215,90 @@ module.exports = async (req, res) => {
     const safeType = type === "image" ? "image" : "text";
     const safeLanguage = ["en", "hi", "mr"].includes(language) ? language : "en";
     const image = safeType === "image" ? extractImage(content) : null;
-    const startedAt = Date.now();
-    let gemini;
-    try {
-      gemini = await callGemini(safeType, safeType === "image" ? image : String(content), safeLanguage);
-    } catch (modelError) {
-      const failedAt = new Date().toISOString();
-      const durationMs = Date.now() - startedAt;
-      console.error(`Gemini (${GEMINI_MODEL}) failed:`, modelError.message);
-      return res.status(503).json({
-        error: `One of our models dozed off: Gemini (${GEMINI_MODEL}). Please retry.`,
-        retry: true,
-        failedModels: [{ provider: `Gemini (${GEMINI_MODEL})`, message: modelError.message, failedAt, durationMs }],
-        successfulModels: [],
+
+    if (safeType === "image") {
+      // Single primary AI engine for images
+      let primary;
+      try {
+        primary = await callPrimaryEngine("image", image, safeLanguage);
+      } catch (err) {
+        console.error("Image AI check failed:", err.message);
+        return res.status(503).json({
+          error: "Oops! Our AI fell asleep on the job 😴 Please retry.",
+          retry: true,
+        });
+      }
+
+      const finalScore = primary.score;
+      const disagreement = false;
+      const finalVerdict = scoreToVerdict(finalScore);
+      const signals = [];
+      const conclusion = conclusionFor(finalScore, disagreement, signals, safeLanguage);
+      const id = randomUUID();
+
+      if (process.env.DATABASE_URL) {
+        try {
+          const sql = neon(process.env.DATABASE_URL);
+          await sql`
+            INSERT INTO checks (id, type, final_score, disagreement, gemini_score, cloudflare_score, groq_score, created_at)
+            VALUES (${id}, ${safeType}, ${finalScore}, ${disagreement}, ${primary.score}, ${null}, ${null}, now())
+          `;
+        } catch (dbError) {
+          console.error("Non-fatal database logging error:", dbError.message);
+        }
+      }
+
+      return res.status(200).json({
+        id,
+        type: safeType,
+        finalScore,
+        finalVerdict,
+        disagreement,
+        conclusion,
+        signals,
+        primaryModel: {
+          ...primary,
+          provider: "Our Visual AI",
+        },
+        secondModel: null,
       });
     }
 
-    const finalScore = gemini.score;
-    const disagreement = false;
-    const finalVerdict = gemini.verdict;
-    const signals = runLightweightSignals(safeType === "text" ? content : "");
+    // Dual AI engines for text
+    const tasks = [
+      () => callPrimaryEngine("text", String(content), safeLanguage),
+      () => callSecondaryTextEngine(String(content), safeLanguage),
+    ];
+    const checks = await Promise.allSettled(tasks.map((run) => run()));
+    const failed = checks.some((c) => c.status === "rejected");
+    if (failed) {
+      checks.forEach((c, idx) => {
+        if (c.status === "rejected") {
+          console.error(`Text AI engine ${idx + 1} failed:`, c.reason?.message);
+        }
+      });
+      return res.status(503).json({
+        error: "Oops! One of our AI models fell asleep on the job 😴 Please retry.",
+        retry: true,
+      });
+    }
+
+    const primary = checks[0].value;
+    const secondModel = checks[1].value;
+
+    const finalScore = Math.round((primary.score + secondModel.score) / 2);
+    const disagreement = Math.abs(primary.score - secondModel.score) > 30;
+    const finalVerdict = scoreToVerdict(finalScore);
+    const signals = runLightweightSignals(content);
     const conclusion = conclusionFor(finalScore, disagreement, signals, safeLanguage);
     const id = randomUUID();
 
-    // Aggregate-only logging. Session history is intentionally kept in browser memory.
     if (process.env.DATABASE_URL) {
       try {
         const sql = neon(process.env.DATABASE_URL);
         await sql`
           INSERT INTO checks (id, type, final_score, disagreement, gemini_score, cloudflare_score, groq_score, created_at)
-          VALUES (${id}, ${safeType}, ${finalScore}, false, ${gemini.score}, NULL, NULL, now())
+          VALUES (${id}, ${safeType}, ${finalScore}, ${disagreement}, ${primary.score}, ${null}, ${secondModel.score}, now())
         `;
       } catch (dbError) {
         console.error("Non-fatal database logging error:", dbError.message);
@@ -241,15 +313,20 @@ module.exports = async (req, res) => {
       disagreement,
       conclusion,
       signals,
-      gemini,
-      modelName: `Gemini (${GEMINI_MODEL})`,
-      modelTimings: [{ provider: `Gemini (${GEMINI_MODEL})`, status: "success", durationMs: Date.now() - startedAt }],
+      primaryModel: {
+        ...primary,
+        provider: "Our AI Engine 1",
+      },
+      secondModel: {
+        ...secondModel,
+        provider: "Our AI Engine 2",
+      },
     });
   } catch (error) {
     console.error("TrustLens check failed:", error);
-    const message = /configured|upload|missing|unsupported/i.test(error.message)
-      ? error.message
-      : `One of our models dozed off: Gemini (${GEMINI_MODEL}). ${error.message || "Please retry."}`;
-    return res.status(503).json({ error: message, retry: true });
+    return res.status(503).json({
+      error: "Oops! One of our AI models fell asleep on the job 😴 Please retry.",
+      retry: true,
+    });
   }
 };
