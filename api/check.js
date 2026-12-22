@@ -21,11 +21,12 @@ function analysisPrompt(language) {
     mr: "Marathi",
   };
   const outputLanguage = languageNames[language] || "English";
-  return `You are TrustLens, a cautious crisis-misinformation and scam-risk analyst.
+return `You are TrustLens, a cautious crisis-misinformation and scam-risk analyst.
 Assess the submitted message or image for signs of fabricated crisis alerts, impersonation, manipulated context, suspicious fundraising, fake rescue claims, or requests for money/personal information.
-Do not claim that an image is authentic merely because it looks realistic. Do not infer facts that are not visible. Distinguish observable evidence from uncertainty. A score is a heuristic trust score: 0 means very suspicious/untrustworthy, 100 means stronger signs of trustworthiness, and 50 means insufficient evidence.
+Examine all visible cues (text formatting, logos, URLs, payment details, urgency tactics, visual artifacts, or context consistency) and assign a decisive heuristic trust score from 0 to 100 (0 = very suspicious/scam, 100 = strong signs of legitimacy; avoid defaulting to 50 unless there are truly zero clues).
+Do not claim that an image is authentic merely because it looks realistic. Distinguish observable evidence from uncertainty.
 Return ONLY valid JSON with this exact shape:
-{"score":50,"verdict":"Uncertain","reasons":["specific observation","specific limitation"]}
+{"score":75,"verdict":"Likely Trustworthy","reasons":["specific observation","specific limitation"]}
 Use 2 to 4 concise, concrete reasons. Keep the verdict exactly one of: "Likely Trustworthy", "Uncertain", "Likely Scam". Write the reasons in ${outputLanguage}.`;
 }
 
@@ -102,9 +103,9 @@ async function callPrimaryEngine(type, content, language) {
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
+     body: JSON.stringify({
         contents: [{ parts }],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+        generationConfig: { responseMimeType: "application/json", temperature: 0.45 },
       }),
     }
   );
