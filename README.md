@@ -1,4 +1,4 @@
-[README.md](https://github.com/user-attachments/files/36718706/README.md)
+ [Uploading README.md…]()
 # TrustLens — Crisis Misinformation & Fake Media Detector
 
 TrustLens provides cautious, explainable signals for suspicious crisis-related messages and images. It is not a fact-checking authority and cannot prove whether media is authentic.
@@ -97,3 +97,7 @@ Redeploy after adding or changing environment variables.
 - Provider quotas and prices depend on current account/model terms and may change.
 - If either model fails, TrustLens asks the user to retry instead of presenting a misleading average from one model.
 - The database stores aggregate scores and metadata only; session history is not persisted.
+
+
+### Provider diagnostics
+If an AI provider fails, the UI identifies the provider and displays the returned error detail. A combined score is withheld unless both models succeed. For image checks, the second model is Cloudflare Workers AI Moondream 3.1.
