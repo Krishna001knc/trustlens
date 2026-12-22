@@ -11,36 +11,135 @@
 <style>
 :root{color-scheme:dark;--bg:#11191b;--panel:#182224;--panel2:#1d292b;--text:#edf4f1;--muted:#9aadaa;--line:#2d3d3e;--teal:#77d6c3;--teal2:#b1f0df;--red:#f18e86;--amber:#e9c27e;--green:#8ad8ae;--shadow:0 18px 50px #07101266}
 :root[data-theme="light"]{color-scheme:light;--bg:#f1f5f2;--panel:#fff;--panel2:#f7faf8;--text:#172322;--muted:#647471;--line:#dce6e1;--teal:#167c70;--teal2:#0e5e55;--red:#b94c47;--amber:#94651c;--green:#26794b;--shadow:0 18px 45px #19352a12}
-*{box-sizing:border-box}[hidden]{display:none!important}:root[data-theme="light"] .brand img{filter:brightness(.38) saturate(1.2)}body{margin:0;background:var(--bg);color:var(--text);font-family:"DM Sans",sans-serif;min-height:100vh}button,textarea,select{font:inherit}button{cursor:pointer}
-.shell{max-width:1440px;margin:auto;padding:28px 36px 34px}.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}.brand{display:flex;align-items:center;gap:13px}.brand img{width:190px;height:auto}.brand-note{font-size:14px;color:var(--muted);border-left:1px solid var(--line);padding-left:14px}.tools{display:flex;align-items:center;gap:10px}.tool{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 12px;border-radius:10px}.theme-toggle{width:42px;height:42px;display:grid;place-items:center;padding:0;font-size:20px;font-weight:700}.layout{display:grid;grid-template-columns:minmax(320px,.88fr) minmax(440px,1.12fr);gap:22px;align-items:start}.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.input-panel{padding:25px;position:sticky;top:18px}.eyebrow{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:700}.panel h1{font:800 26px Manrope,sans-serif;letter-spacing:-.04em;margin:9px 0 7px}.intro{color:var(--muted);font-size:16px;line-height:1.6;margin:0 0 22px}.mode-tabs{display:flex;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);gap:4px;margin-bottom:15px}.mode-tab{flex:1;border:0;border-radius:8px;background:transparent;color:var(--muted);padding:11px;font-weight:700}.mode-tab.active{background:var(--panel2);color:var(--text);box-shadow:0 1px 4px #0002}.text-area{width:100%;min-height:190px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:15px;outline:none;line-height:1.6}.text-area:focus,.tool:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}.dropzone{min-height:210px;border:1.5px dashed #58716d;border-radius:14px;background:var(--bg);display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;transition:border-color .2s,background .2s}.dropzone.drag{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 8%,var(--bg))}.drop-icon{width:46px;height:46px;border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;margin:0 auto 12px;color:var(--teal);font-size:22px}.dropzone strong{display:block;margin-bottom:5px}.hint{font-size:14px;color:var(--muted)}.preview{display:none;max-width:100%;max-height:220px;border-radius:10px;margin-top:14px}.file-input{display:none}.actions{display:flex;gap:10px;margin-top:16px}.primary{flex:1;border:0;border-radius:11px;padding:14px 18px;color:#fff!important;background:linear-gradient(110deg,#167c70,#0e5e55);font-weight:800;box-shadow:0 8px 22px #4bb9a333;transition:transform .18s,filter .18s}.primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}.primary:disabled{opacity:.55;cursor:wait}.clear-btn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:11px;padding:0 14px}.privacy-note{font-size:13px;color:var(--muted);margin:14px 0 0;line-height:1.5}.result-panel{padding:25px;min-height:490px}.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}.result-head h2{font:750 20px Manrope;margin:0;letter-spacing:-.03em}.status{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:6px 10px}.empty-state{min-height:370px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:30px}.empty-mark{width:88px;height:88px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;margin:0 auto 18px;color:var(--teal);font-size:32px;position:relative}.empty-mark:after{content:"";position:absolute;inset:-7px;border:1px solid color-mix(in srgb,var(--teal) 25%,transparent);border-radius:50%}.empty-state strong{display:block;color:var(--text);font:700 16px Manrope;margin-bottom:7px}.loading-state{display:none;min-height:370px;place-items:center;text-align:center}.lens-loader{width:104px;height:104px;border:2px solid var(--line);border-radius:50%;position:relative;margin:0 auto 18px;overflow:hidden;background:var(--panel2)}.lens-loader:before{content:"";position:absolute;inset:12px;border:2px solid var(--teal);border-radius:50%;box-shadow:0 0 22px #4dcbb366}.lens-loader:after{content:"";position:absolute;width:130%;height:2px;left:-15%;top:50%;background:var(--teal);box-shadow:0 0 14px var(--teal);animation:scan 1.5s ease-in-out infinite}.scan-copy{font:700 11px Manrope;letter-spacing:.12em;color:var(--muted);animation:fade 1.5s ease-in-out infinite}@keyframes scan{0%{transform:translateY(-38px)}50%{transform:translateY(38px)}100%{transform:translateY(-38px)}}@keyframes fade{50%{opacity:.35}}.result-content{display:none}.verdict-card{position:relative;border:1px solid var(--line);border-radius:15px;padding:19px;background:var(--panel2);overflow:hidden}.verdict-card.reveal{border-color:transparent}.verdict-card.reveal:before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;background:linear-gradient(110deg,transparent 10%,var(--teal) 48%,transparent 80%);background-size:220% 100%;animation:borderflow 2.7s ease-out 1;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}@keyframes borderflow{from{background-position:100% 0}to{background-position:-120% 0}}.scoreline{display:flex;align-items:flex-end;gap:12px}.score-number{font:800 48px Manrope;letter-spacing:-.06em;line-height:1}.score-denom{color:var(--muted);font-size:14px;padding-bottom:6px}.verdict-label{font:750 17px Manrope;margin-top:9px}.conclusion{font-size:15px;line-height:1.65;color:var(--muted);margin:12px 0 0}.model-grid{display:grid;grid-template-columns:1fr;gap:12px;margin-top:14px}.model-card{border:1px solid var(--line);border-radius:13px;padding:15px;background:var(--panel)}.model-title{font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}.model-score{font:800 25px Manrope;margin:8px 0 2px}.model-verdict{font-size:14px;font-weight:700;margin-bottom:9px}.model-card ul{padding-left:19px;margin:0;color:var(--muted);font-size:14px;line-height:1.55}.model-card li{margin:0 0 6px}.signals{border:1px solid var(--line);border-radius:13px;padding:14px;margin-top:13px}.signals h3{font:700 15px Manrope;margin:0 0 9px}.signal{font-size:14px;color:var(--muted);padding:6px 0;border-top:1px solid var(--line);line-height:1.5}.signal:first-of-type{border-top:0}.signal b{color:var(--amber);font-weight:700}.no-signals{font-size:12px;color:var(--muted)}.result-actions{display:flex;gap:9px;margin-top:13px}.secondary{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:transparent;color:var(--text);font-size:14px;font-weight:700}.history-toggle{position:fixed;left:0;top:46%;z-index:5;border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:var(--panel);color:var(--text);padding:12px 9px;writing-mode:vertical-rl;font-size:11px;letter-spacing:.08em}.history-drawer{position:fixed;z-index:8;left:0;top:0;bottom:0;width:min(340px,88vw);background:var(--panel);border-right:1px solid var(--line);box-shadow:20px 0 60px #0005;padding:22px;transform:translateX(-105%);transition:transform .25s ease;overflow:auto}.history-drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.drawer-head h3{font:750 17px Manrope;margin:0}.history-item{border:1px solid var(--line);border-radius:10px;padding:11px;margin:8px 0;cursor:pointer}.history-item:hover{border-color:var(--teal)}.history-item strong{font-size:12px;display:block}.history-item span{font-size:11px;color:var(--muted)}.history-empty{font-size:12px;color:var(--muted);line-height:1.5}.footer{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px 28px;margin:38px auto 0;padding:22px 4px 8px;border-top:1px solid var(--line);color:var(--muted);font:500 14px/1.6 "DM Sans",sans-serif;letter-spacing:.01em}.footer span:first-child{font:700 17px/1.4 Manrope,sans-serif;color:var(--text);letter-spacing:-.02em}.footer span:last-child{font:600 14px/1.5 Manrope,sans-serif;letter-spacing:0;text-align:right;color:var(--muted)}.mobile-switch{display:none}.error-note{display:none;margin:12px 0 0;padding:12px;border:1px solid color-mix(in srgb,var(--red) 45%,var(--line));border-radius:10px;color:var(--red);font-size:12px;line-height:1.5}.diagnostics{display:none;margin:12px 0;padding:15px 16px;border:1px solid color-mix(in srgb,var(--red) 42%,var(--line));border-radius:13px;background:color-mix(in srgb,var(--red) 5%,var(--panel));font-size:15px;line-height:1.55}.diagnostics h3{margin:0 0 8px;font:750 14px Manrope;color:var(--text)}.diagnostic-row{padding:8px 0;border-top:1px solid var(--line);color:var(--muted)}.diagnostic-time{font-size:13px;color:var(--teal);margin-top:5px;font-weight:600}.diagnostic-row strong{display:block;color:var(--red);margin-bottom:2px}.diagnostic-success{color:var(--green);font-size:12px;margin-top:8px}
-@media(max-width:850px){.shell{padding:18px 15px 28px}.topbar{margin-bottom:20px}.brand img{width:158px}.brand-note{display:none}.layout{grid-template-columns:1fr}.input-panel{position:static}.result-panel{min-height:360px}.mobile-switch{display:flex;gap:7px;margin-bottom:12px}.mobile-switch button{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:9px;padding:10px;font-weight:700}.mobile-switch button.active{color:var(--text);border-color:var(--teal)}.layout[data-mobile="input"] .result-panel{display:none}.layout[data-mobile="results"] .input-panel{display:none}.footer{grid-template-columns:1fr;align-items:start;gap:7px}.footer span:last-child{text-align:left}.history-toggle{top:auto;bottom:15px;left:12px;writing-mode:horizontal-tb;border:1px solid var(--line);border-radius:30px;padding:10px 13px}.footer{padding-left:55px}.model-grid{grid-template-columns:1fr 1fr}}
-@media(max-width:480px){.tools{gap:6px}.tool{padding:8px;font-size:11px}.input-panel,.result-panel{padding:17px}.panel h1{font-size:23px}.model-grid{grid-template-columns:1fr}.score-number{font-size:43px}.footer{display:block;line-height:1.7}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"DM Sans",sans-serif;min-height:100vh}
+button,textarea,select{font:inherit}button{cursor:pointer}
+.shell{max-width:1440px;margin:auto;padding:28px 36px 34px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:32px}
+.brand{display:flex;align-items:center;gap:13px}
+.logo-lockup{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--text)}
+.logo-mark{width:42px;height:42px;flex-shrink:0}
+.logo-wordmark{font:800 24px Manrope,sans-serif;letter-spacing:-.04em;color:var(--text)}
+.brand-note{font-size:12px;color:var(--muted);border-left:1px solid var(--line);padding-left:14px}
+.tools{display:flex;align-items:center;gap:10px}
+.tool{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:9px 12px;border-radius:10px}
+.theme-toggle{width:42px;height:42px;display:grid;place-items:center;padding:0;font-size:20px;font-weight:700}
+.layout{display:grid;grid-template-columns:minmax(320px,.88fr) minmax(440px,1.12fr);gap:22px;align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.input-panel{padding:25px;position:sticky;top:18px}
+.eyebrow{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--teal);font-weight:700}
+.panel h1{font:800 26px Manrope,sans-serif;letter-spacing:-.04em;margin:9px 0 7px}
+.intro{color:var(--muted);font-size:14px;line-height:1.6;margin:0 0 22px}
+.mode-tabs{display:flex;padding:4px;border:1px solid var(--line);border-radius:12px;background:var(--bg);gap:4px;margin-bottom:15px}
+.mode-tab{flex:1;border:0;border-radius:8px;background:transparent;color:var(--muted);padding:11px;font-weight:700}
+.mode-tab.active{background:var(--panel2);color:var(--text);box-shadow:0 1px 4px #0002}
+.text-area{width:100%;min-height:190px;resize:vertical;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--text);padding:15px;outline:none;line-height:1.6}
+.text-area:focus,.tool:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+.dropzone{min-height:210px;border:1.5px dashed #58716d;border-radius:14px;background:var(--bg);display:grid;place-items:center;text-align:center;padding:20px;cursor:pointer;transition:border-color .2s,background .2s}
+.dropzone.drag{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 8%,var(--bg))}
+.drop-icon{width:46px;height:46px;border:1px solid var(--line);border-radius:14px;display:grid;place-items:center;margin:0 auto 12px;color:var(--teal);font-size:22px}
+.dropzone strong{display:block;margin-bottom:5px}
+.hint{font-size:12px;color:var(--muted)}
+.preview{display:none;max-width:100%;max-height:220px;border-radius:10px;margin-top:14px}
+.file-input{display:none}
+.actions{display:flex;gap:10px;margin-top:16px}
+.primary{flex:1;border:0;border-radius:11px;padding:14px 18px;color:#fff!important;background:linear-gradient(110deg,#167c70,#0e5e55);font-weight:800;box-shadow:0 8px 22px #4bb9a333;transition:transform .18s,filter .18s}
+.primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.06)}
+.primary:disabled{opacity:.55;cursor:wait}
+.clear-btn{border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:11px;padding:0 14px}
+.privacy-note{font-size:11px;color:var(--muted);margin:14px 0 0;line-height:1.5}
+.result-panel{padding:25px;min-height:490px}
+.result-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.result-head h2{font:750 20px Manrope;margin:0;letter-spacing:-.03em}
+.status{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:30px;padding:6px 10px}
+.empty-state{min-height:370px;display:grid;place-items:center;text-align:center;color:var(--muted);padding:30px}
+.empty-mark{width:88px;height:88px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;margin:0 auto 18px;color:var(--teal);font-size:32px;position:relative}
+.empty-mark:after{content:"";position:absolute;inset:-7px;border:1px solid color-mix(in srgb,var(--teal) 25%,transparent);border-radius:50%}
+.empty-state strong{display:block;color:var(--text);font:700 16px Manrope;margin-bottom:7px}
 
-/* Readability pass: keep the same layout, make small interface text easier to read. */
-body{font-size:16px}
-.mode-tab,.primary,.clear-btn,.tool,.secondary,.mobile-switch button{font-size:15px}
-.text-area{font-size:16px}
-.status{font-size:13px}
-.scan-copy{font-size:13px}
-.empty-state strong{font-size:18px}
-.no-signals{font-size:14px}
-.model-score{font-size:29px}
-.diagnostics h3{font-size:16px}
-.diagnostic-success{font-size:14px}
-.error-note{font-size:14px}
-.history-toggle{font-size:13px}
-.history-item strong{font-size:14px}
-.history-item span,.history-empty{font-size:13px}
-.footer span:first-child{font-size:19px}
-.footer span:last-child{font-size:16px}
-@media(max-width:850px){.model-grid{grid-template-columns:1fr}}
+/* Magnifying Glass Inspection Loading Animation */
+.loading-state{display:none;min-height:370px;place-items:center;text-align:center;padding:24px 12px}
+.mag-stage{position:relative;width:154px;height:154px;margin:0 auto 20px;display:grid;place-items:center}
+.mag-doc{width:96px;height:112px;border-radius:14px;border:1px solid var(--line);background:var(--panel2);padding:16px 14px;display:flex;flex-direction:column;gap:9px;box-shadow:inset 0 0 18px #0004;position:relative;overflow:hidden}
+.mag-line{height:6px;border-radius:4px;background:color-mix(in srgb,var(--muted) 28%,transparent);width:100%}
+.mag-line.short{width:64%}
+.mag-line.accent{background:color-mix(in srgb,var(--teal) 45%,transparent);width:82%}
+.mag-scanline{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--teal),transparent);box-shadow:0 0 10px var(--teal);animation:mag-bar 2.2s ease-in-out infinite}
+.mag-glass{position:absolute;width:68px;height:68px;pointer-events:none;animation:mag-roam 2.6s cubic-bezier(.45,.05,.55,.95) infinite;filter:drop-shadow(0 6px 14px #0006)}
+.scan-copy{font:800 13px Manrope,sans-serif;letter-spacing:.13em;color:var(--text);text-transform:uppercase}
+.scan-sub{font-size:12px;color:var(--muted);margin:7px 0 0}
+@keyframes mag-roam{
+  0%{transform:translate(-24px,-22px) rotate(-6deg)}
+  25%{transform:translate(22px,-14px) rotate(5deg)}
+  50%{transform:translate(18px,22px) rotate(-4deg)}
+  75%{transform:translate(-20px,16px) rotate(6deg)}
+  100%{transform:translate(-24px,-22px) rotate(-6deg)}
+}
+@keyframes mag-bar{
+  0%,100%{top:14px;opacity:.4}
+  50%{top:94px;opacity:1}
+}
+
+.result-content{display:none}
+.verdict-card{position:relative;border:1px solid var(--line);border-radius:15px;padding:19px;background:var(--panel2);overflow:hidden}
+.verdict-card.reveal{border-color:transparent}
+.verdict-card.reveal:before{content:"";position:absolute;inset:0;padding:1px;border-radius:inherit;background:linear-gradient(110deg,transparent 10%,var(--teal) 48%,transparent 80%);background-size:220% 100%;animation:borderflow 2.7s ease-out 1;mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;pointer-events:none}
+@keyframes borderflow{from{background-position:100% 0}to{background-position:-120% 0}}
+.scoreline{display:flex;align-items:flex-end;gap:12px}
+.score-number{font:800 48px Manrope;letter-spacing:-.06em;line-height:1}
+.score-denom{color:var(--muted);font-size:12px;padding-bottom:6px}
+.verdict-label{font:750 17px Manrope;margin-top:9px}
+.conclusion{font-size:13px;line-height:1.65;color:var(--muted);margin:12px 0 0}
+.model-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.model-grid.single-engine{grid-template-columns:1fr}
+.model-card{border:1px solid var(--line);border-radius:13px;padding:15px;background:var(--panel)}
+.model-title{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.model-score{font:800 25px Manrope;margin:8px 0 2px}
+.model-verdict{font-size:12px;font-weight:700;margin-bottom:9px}
+.model-card ul{padding-left:17px;margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.model-card li{margin:0 0 6px}
+.signals{border:1px solid var(--line);border-radius:13px;padding:14px;margin-top:13px}
+.signals h3{font:700 13px Manrope;margin:0 0 9px}
+.signal{font-size:12px;color:var(--muted);padding:6px 0;border-top:1px solid var(--line);line-height:1.5}
+.signal:first-of-type{border-top:0}
+.signal b{color:var(--amber);font-weight:700}
+.no-signals{font-size:12px;color:var(--muted)}
+.result-actions{display:flex;gap:9px;margin-top:13px}
+.secondary{border:1px solid var(--line);border-radius:10px;padding:10px 13px;background:transparent;color:var(--text);font-size:12px;font-weight:700}
+.history-toggle{position:fixed;left:0;top:46%;z-index:5;border:1px solid var(--line);border-left:0;border-radius:0 10px 10px 0;background:var(--panel);color:var(--text);padding:12px 9px;writing-mode:vertical-rl;font-size:11px;letter-spacing:.08em}
+.history-drawer{position:fixed;z-index:8;left:0;top:0;bottom:0;width:min(340px,88vw);background:var(--panel);border-right:1px solid var(--line);box-shadow:20px 0 60px #0005;padding:22px;transform:translateX(-105%);transition:transform .25s ease;overflow:auto}
+.history-drawer.open{transform:translateX(0)}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}
+.drawer-head h3{font:750 17px Manrope;margin:0}
+.history-item{border:1px solid var(--line);border-radius:10px;padding:11px;margin:8px 0;cursor:pointer}
+.history-item:hover{border-color:var(--teal)}
+.history-item strong{font-size:12px;display:block}
+.history-item span{font-size:11px;color:var(--muted)}
+.history-empty{font-size:12px;color:var(--muted);line-height:1.5}
+.footer{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px 28px;margin:38px auto 0;padding:22px 4px 8px;border-top:1px solid var(--line);color:var(--muted);font:500 14px/1.6 "DM Sans",sans-serif;letter-spacing:.01em}
+.footer span:first-child{font:700 17px/1.4 Manrope,sans-serif;color:var(--text);letter-spacing:-.02em}
+.footer span:last-child{font:600 14px/1.5 Manrope,sans-serif;letter-spacing:0;text-align:right;color:var(--muted)}
+.mobile-switch{display:none}
+.error-note{display:none;margin:12px 0 0;padding:13px 14px;border:1px solid color-mix(in srgb,var(--amber) 50%,var(--line));border-radius:11px;background:color-mix(in srgb,var(--amber) 8%,var(--panel2));color:var(--text);font-size:13px;line-height:1.55}
+@media(max-width:850px){.shell{padding:18px 15px 28px}.topbar{margin-bottom:20px}.brand-note{display:none}.layout{grid-template-columns:1fr}.input-panel{position:static}.result-panel{min-height:360px}.mobile-switch{display:flex;gap:7px;margin-bottom:12px}.mobile-switch button{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:9px;padding:10px;font-weight:700}.mobile-switch button.active{color:var(--text);border-color:var(--teal)}.layout[data-mobile="input"] .result-panel{display:none}.layout[data-mobile="results"] .input-panel{display:none}.footer{grid-template-columns:1fr;align-items:start;gap:7px}.footer span:last-child{text-align:left}.history-toggle{top:auto;bottom:15px;left:12px;writing-mode:horizontal-tb;border:1px solid var(--line);border-radius:30px;padding:10px 13px}.footer{padding-left:55px}.model-grid{grid-template-columns:1fr 1fr}.model-grid.single-engine{grid-template-columns:1fr}}
+@media(max-width:480px){.tools{gap:6px}.tool{padding:8px;font-size:11px}.input-panel,.result-panel{padding:17px}.panel h1{font-size:23px}.model-grid{grid-template-columns:1fr}.score-number{font-size:43px}.footer{display:block;line-height:1.7}}
 </style>
 </head>
 <body>
 <div class="shell">
   <header class="topbar">
     <div class="brand">
-      <img src="/trustlens-logo.svg" alt="TrustLens">
+      <div class="logo-lockup" aria-label="TrustLens">
+        <svg class="logo-mark" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="27" cy="27" r="19" fill="var(--panel2)" stroke="var(--teal)" stroke-width="4.5"/>
+          <circle cx="27" cy="27" r="12.5" stroke="var(--teal2)" stroke-opacity="0.4" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <path d="M27 11V15M27 39V43M11 27H15M39 27H43" stroke="var(--teal2)" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="27" cy="27" r="3" fill="var(--teal)"/>
+          <path d="M41.5 41.5L56 56" stroke="var(--teal)" stroke-width="5.5" stroke-linecap="round"/>
+          <path d="M45 45L54 54" stroke="var(--teal2)" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span class="logo-wordmark">TrustLens</span>
+      </div>
       <span class="brand-note" data-i18n="tagline">Check before you trust.</span>
     </div>
     <div class="tools">
@@ -60,7 +159,7 @@ body{font-size:16px}
     <section class="panel input-panel">
       <div class="eyebrow" data-i18n="workspace">Verification workspace</div>
       <h1 data-i18n="headline">Look closer. Share smarter.</h1>
-      <p class="intro" data-i18n="intro">Check suspicious messages and images with Gemini and a quick pattern scan.</p>
+      <p class="intro" data-i18n="intro">Check suspicious messages with dual AI engines and inspect images with our visual AI plus a quick pattern scan.</p>
       <div class="mode-tabs">
         <button class="mode-tab active" id="tabText" type="button" data-i18n="textMode">Text message</button>
         <button class="mode-tab" id="tabImage" type="button" data-i18n="imageMode">Image / screenshot</button>
@@ -68,7 +167,7 @@ body{font-size:16px}
       <textarea class="text-area" id="textInput" data-i18n-placeholder="placeholder" placeholder="Paste the message or claim here..."></textarea>
       <div class="dropzone" id="dropzone" hidden>
         <div>
-          <div class="drop-icon">⌁</div>
+          <div class="drop-icon">⌕</div>
           <strong data-i18n="dropTitle">Drop an image here, or browse</strong>
           <div class="hint" data-i18n="dropHint">JPG, PNG or WEBP · Up to 8 MB</div>
           <input class="file-input" id="imageInput" type="file" accept="image/jpeg,image/png,image/webp">
@@ -85,7 +184,6 @@ body{font-size:16px}
 
     <section class="panel result-panel" id="resultPanel">
       <div class="result-head"><h2 data-i18n="resultTitle">Analysis</h2><span class="status" id="resultStatus" data-i18n="waiting">Waiting for input</span></div>
-      <div class="diagnostics" id="modelDiagnostics" role="status" aria-live="polite"></div>
       <div class="empty-state" id="emptyState">
         <div>
           <div class="empty-mark">⌕</div>
@@ -94,7 +192,28 @@ body{font-size:16px}
         </div>
       </div>
       <div class="loading-state" id="loadingState">
-        <div><div class="lens-loader"></div><div class="scan-copy" data-i18n="analysing">ANALYSING SIGNALS</div><p class="hint" data-i18n="wait"> Our AI is checking the submitted content…</p></div>
+        <div>
+          <div class="mag-stage" aria-hidden="true">
+            <div class="mag-doc">
+              <div class="mag-line accent"></div>
+              <div class="mag-line"></div>
+              <div class="mag-line short"></div>
+              <div class="mag-line"></div>
+              <div class="mag-line accent"></div>
+              <div class="mag-line short"></div>
+              <div class="mag-scanline"></div>
+            </div>
+            <svg class="mag-glass" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="27" cy="27" r="18" fill="rgba(119,214,195,0.16)" stroke="#77d6c3" stroke-width="4.5"/>
+              <circle cx="27" cy="27" r="11.5" stroke="#b1f0df" stroke-opacity="0.55" stroke-width="1.5" stroke-dasharray="3 3"/>
+              <path d="M19 21C21.5 18.5 24.5 17.5 28 17.5" stroke="#ffffff" stroke-opacity="0.7" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M40.5 40.5L56 56" stroke="#77d6c3" stroke-width="6" stroke-linecap="round"/>
+              <path d="M44 44L54 54" stroke="#b1f0df" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="scan-copy" data-i18n="analysing">OUR AI IS DOING THE WORK</div>
+          <p class="scan-sub" id="loadingSubtext" data-i18n="wait">Our AI is scanning signals and verifying claims…</p>
+        </div>
       </div>
       <div class="result-content" id="resultContent">
         <div class="verdict-card" id="verdictCard">
@@ -102,9 +221,12 @@ body{font-size:16px}
           <div class="verdict-label" id="verdictValue"></div>
           <p class="conclusion" id="conclusionText"></p>
         </div>
-        <div class="model-grid">
-          <article class="model-card">
-            <div class="model-title">Gemini</div><div class="model-score" id="geminiScore">—</div><div class="model-verdict" id="geminiVerdict"></div><ul id="geminiReasons"></ul>
+        <div class="model-grid" id="modelGrid">
+          <article class="model-card" id="primaryCard">
+            <div class="model-title" id="primaryModelTitle">Our AI Engine 1</div><div class="model-score" id="primaryScore">—</div><div class="model-verdict" id="primaryVerdict"></div><ul id="primaryReasons"></ul>
+          </article>
+          <article class="model-card" id="secondCard">
+            <div class="model-title" id="secondModelTitle">Our AI Engine 2</div><div class="model-score" id="secondScore">—</div><div class="model-verdict" id="secondVerdict"></div><ul id="secondReasons"></ul>
           </article>
         </div>
         <div class="signals">
@@ -132,10 +254,29 @@ body{font-size:16px}
 <script>
 const API_URL="/api/check";
 const translations={
- en:{tagline:"Check before you trust.",inputTab:"Input",resultsTab:"Results",workspace:"Verification workspace",headline:"Look closer. Share smarter.",intro:"Check suspicious messages and images with Gemini and a quick pattern scan.",textMode:"Text message",imageMode:"Image / screenshot",placeholder:"Paste the message or claim here...",dropTitle:"Drop an image here, or browse",dropHint:"JPG, PNG or WEBP · Up to 8 MB",check:"Check trustworthiness",clear:"Clear",privacy:"Your session history stays only in this open page and disappears when you refresh. Analysis records may be stored without the submitted content for aggregate diagnostics.",resultTitle:"Analysis",waiting:"Waiting for input",emptyTitle:"Nothing to inspect yet",emptyText:"Add a message or image to begin your check.",analysing:"ANALYSING SIGNALS",wait:"Our AI is checking the submitted content…",outOf:"/ 100 trust signal",signalsTitle:"Quick pattern check",share:"Tell a friend what you found",newCheck:"New check",disclaimer:"Scores are a signal, not a verdict.",history:"Session history",historyTitle:"This session",historyEmpty:"Checks from this open page appear here. Refreshing clears this list.",retry:"Sorry, one of our AI models may have dozed off. Please try again.",noFlags:"No matching patterns found. This does not prove the content is safe.",flags:"Pattern flags are clues, not proof. Review the content and source yourself.",modelFail:"One of our models dozed off. Please retry."},
- hi:{tagline:"भरोसा करने से पहले जाँचें।",inputTab:"इनपुट",resultsTab:"परिणाम",workspace:"जाँच कार्यक्षेत्र",headline:"ध्यान से देखें। समझदारी से साझा करें।",intro:"संदिग्ध संदेशों और तस्वीरों को Gemini और त्वरित पैटर्न जाँच से परखें।",textMode:"टेक्स्ट संदेश",imageMode:"तस्वीर / स्क्रीनशॉट",placeholder:"संदेश या दावा यहाँ पेस्ट करें...",dropTitle:"तस्वीर यहाँ छोड़ें या चुनें",dropHint:"JPG, PNG या WEBP · अधिकतम 8 MB",check:"विश्वसनीयता जाँचें",clear:"साफ़ करें",privacy:"इस पेज की हिस्ट्री केवल इसी खुले सेशन में रहती है और रिफ्रेश पर मिट जाती है।",resultTitle:"विश्लेषण",waiting:"इनपुट की प्रतीक्षा",emptyTitle:"अभी जाँचने के लिए कुछ नहीं",emptyText:"जाँच शुरू करने के लिए संदेश या तस्वीर जोड़ें।",analysing:"संकेतों का विश्लेषण",wait:"Gemini भेजी गई सामग्री की जाँच कर रहा है…",outOf:"/ 100 भरोसा संकेत",signalsTitle:"त्वरित पैटर्न जाँच",share:"मित्राला काय आढळले ते सांगा",newCheck:"नई जाँच",disclaimer:"स्कोर एक संकेत है, अंतिम निर्णय नहीं।",history:"सेशन हिस्ट्री",historyTitle:"यह सेशन",historyEmpty:"इस पेज की जाँच यहाँ दिखेंगी। रिफ्रेश करने पर सूची मिट जाएगी।",retry:"लगता है हमारा एक AI मॉडल थोड़ी देर के लिए सो गया। कृपया फिर कोशिश करें।",noFlags:"कोई मेल खाता पैटर्न नहीं मिला। इसका अर्थ यह नहीं कि सामग्री सुरक्षित है।",flags:"ये संकेत हैं, प्रमाण नहीं। सामग्री और स्रोत की स्वयं जाँच करें।",modelFail:"Gemini शायद थोड़ी देर के लिए रुक गया। फिर कोशिश करें।"},
- mr:{tagline:"विश्वास ठेवण्यापूर्वी तपासा.",inputTab:"इनपुट",resultsTab:"निकाल",workspace:"तपासणी कार्यक्षेत्र",headline:"अधिक नीट पाहा. विचारपूर्वक शेअर करा.",intro:"संशयास्पद संदेश आणि प्रतिमा Gemini व जलद पॅटर्न तपासणीने तपासा.",textMode:"मजकूर संदेश",imageMode:"प्रतिमा / स्क्रीनशॉट",placeholder:"संदेश किंवा दावा येथे पेस्ट करा...",dropTitle:"प्रतिमा येथे टाका किंवा निवडा",dropHint:"JPG, PNG किंवा WEBP · कमाल 8 MB",check:"विश्वासार्हता तपासा",clear:"पुसून टाका",privacy:"या पेजचा इतिहास फक्त सुरू असलेल्या सेशनमध्ये राहतो आणि रिफ्रेश केल्यावर पुसला जातो.",resultTitle:"विश्लेषण",waiting:"इनपुटची प्रतीक्षा",emptyTitle:"तपासण्यासाठी अजून काही नाही",emptyText:"तपासणी सुरू करण्यासाठी संदेश किंवा प्रतिमा जोडा.",analysing:"संकेतांचे विश्लेषण",wait:"Gemini दिलेल्या सामग्रीची तपासणी करत आहे…",outOf:"/ 100 विश्वास संकेत",signalsTitle:"जलद पॅटर्न तपासणी",share:"शेअर कार्ड तयार करा",newCheck:"नवीन तपासणी",disclaimer:"स्कोअर हा संकेत आहे, अंतिम निर्णय नाही.",history:"सेशन इतिहास",historyTitle:"हे सेशन",historyEmpty:"या पेजवरील तपासण्या येथे दिसतील. रिफ्रेश केल्यावर यादी पुसली जाईल.",retry:"आपले एक AI मॉडेल कदाचित थोडी डुलकी घेत आहे. कृपया पुन्हा प्रयत्न करा.",noFlags:"जुळणारे पॅटर्न आढळले नाहीत. याचा अर्थ सामग्री सुरक्षित आहे असा नाही.",flags:"हे संकेत आहेत, पुरावा नाही. सामग्री आणि स्रोत स्वतः तपासा.",modelFail:"Gemini कदाचित थोडा वेळ थांबला. पुन्हा प्रयत्न करा."}
+ en:{tagline:"Check before you trust.",inputTab:"Input",resultsTab:"Results",workspace:"Verification workspace",headline:"Look closer. Share smarter.",intro:"Check suspicious messages with dual AI engines and inspect images with our visual AI plus a quick pattern scan.",textMode:"Text message",imageMode:"Image / screenshot",placeholder:"Paste the message or claim here...",dropTitle:"Drop an image here, or browse",dropHint:"JPG, PNG or WEBP · Up to 8 MB",check:"Check trustworthiness",clear:"Clear",privacy:"Your session history stays only in this open page and disappears when you refresh. Analysis records may be stored without the submitted content for aggregate diagnostics.",resultTitle:"Analysis",waiting:"Waiting for input",emptyTitle:"Nothing to inspect yet",emptyText:"Add a message or image to begin your check.",analysing:"OUR AI IS DOING THE WORK",wait:"Our AI is scanning signals and verifying claims…",outOf:"/ 100 trust signal",signalsTitle:"Quick pattern check",share:"Tell a friend what you found",newCheck:"New check",disclaimer:"Scores are a signal, not a verdict.",history:"Session history",historyTitle:"This session",historyEmpty:"Checks from this open page appear here. Refreshing clears this list.",noFlags:"No matching patterns found. This does not prove the content is safe.",flags:"Pattern flags are clues, not proof. Review the content and source yourself.",modelFail:"Oops! One of our AI models fell asleep on the job 😴 Please give it a nudge and try again!"},
+ hi:{tagline:"भरोसा करने से पहले जाँचें।",inputTab:"इनपुट",resultsTab:"परिणाम",workspace:"जाँच कार्यक्षेत्र",headline:"ध्यान से देखें। समझदारी से साझा करें।",intro:"संदिग्ध संदेशों और तस्वीरों को हमारे AI और त्वरित पैटर्न जाँच से परखें।",textMode:"टेक्स्ट संदेश",imageMode:"तस्वीर / स्क्रीनशॉट",placeholder:"संदेश या दावा यहाँ पेस्ट करें...",dropTitle:"तस्वीर यहाँ छोड़ें या चुनें",dropHint:"JPG, PNG या WEBP · अधिकतम 8 MB",check:"विश्वसनीयता जाँचें",clear:"साफ़ करें",privacy:"इस पेज की हिस्ट्री केवल इसी खुले सेशन में रहती है और रिफ्रेश पर मिट जाती है।",resultTitle:"विश्लेषण",waiting:"इनपुट की प्रतीक्षा",emptyTitle:"अभी जाँचने के लिए कुछ नहीं",emptyText:"जाँच शुरू करने के लिए संदेश या तस्वीर जोड़ें।",analysing:"हमारा AI काम कर रहा है",wait:"हमारा AI संकेतों की जाँच कर रहा है…",outOf:"/ 100 भरोसा संकेत",signalsTitle:"त्वरित पैटर्न जाँच",share:"मित्र को बताएं कि आपको क्या मिला",newCheck:"नई जाँच",disclaimer:"स्कोर एक संकेत है, अंतिम निर्णय नहीं।",history:"सेशन हिस्ट्री",historyTitle:"यह सेशन",historyEmpty:"इस पेज की जाँच यहाँ दिखेंगी। रिफ्रेश करने पर सूची मिट जाएगी।",noFlags:"कोई मेल खाता पैटर्न नहीं मिला। इसका अर्थ यह नहीं कि सामग्री सुरक्षित है।",flags:"ये संकेत हैं, प्रमाण नहीं। सामग्री और स्रोत की स्वयं जाँच करें।",modelFail:"अरे! हमारा एक AI मॉडल काम करते-करते सो गया 😴 कृपया फिर से कोशिश करें!"},
+ mr:{tagline:"विश्वास ठेवण्यापूर्वी तपासा.",inputTab:"इनपुट",resultsTab:"निकाल",workspace:"तपासणी कार्यक्षेत्र",headline:"अधिक नीट पाहा. विचारपूर्वक शेअर करा.",intro:"संशयास्पद संदेश आणि प्रतिमा आमच्या AI व जलद पॅटर्न तपासणीने तपासा.",textMode:"मजकूर संदेश",imageMode:"प्रतिमा / स्क्रीनशॉट",placeholder:"संदेश किंवा दावा येथे पेस्ट करा...",dropTitle:"प्रतिमा येथे टाका किंवा निवडा",dropHint:"JPG, PNG किंवा WEBP · कमाल 8 MB",check:"विश्वासार्हता तपासा",clear:"पुसून टाका",privacy:"या पेजचा इतिहास फक्त सुरू असलेल्या सेशनमध्ये राहतो आणि रिफ्रेश केल्यावर पुसला जातो.",resultTitle:"विश्लेषण",waiting:"इनपुटची प्रतीक्षा",emptyTitle:"तपासण्यासाठी अजून काही नाही",emptyText:"तपासणी सुरू करण्यासाठी संदेश किंवा प्रतिमा जोडा.",analysing:"आमचे AI काम करत आहे",wait:"आमचे AI संकेतांची तपासणी करत आहे…",outOf:"/ 100 विश्वास संकेत",signalsTitle:"जलद पॅटर्न तपासणी",share:"तुम्हाला काय सापडले ते मित्राला सांगा",newCheck:"नवीन तपासणी",disclaimer:"स्कोअर हा संकेत आहे, अंतिम निर्णय नाही.",history:"सेशन इतिहास",historyTitle:"हे सेशन",historyEmpty:"या पेजवरील तपासण्या येथे दिसतील. रिफ्रेश केल्यावर यादी पुसली जाईल.",noFlags:"जुळणारे पॅटर्न आढळले नाहीत. याचा अर्थ सामग्री सुरक्षित आहे असा नाही.",flags:"हे संकेत आहेत, पुरावा नाही. सामग्री आणि स्रोत स्वतः तपासा.",modelFail:"अरेरे! आमचे एक AI मॉडेल काम करता करता झोपी गेले 😴 कृपया पुन्हा प्रयत्न करा!"}
 };
+const funnyFailMessages={
+ en:[
+  "Oops! One of our AI models fell asleep on the job 😴 Give it a nudge and try again!",
+  "Looks like one of our AI models took an unscheduled coffee break ☕ Please retry!",
+  "One of our AI brains hit the snooze button 💤 Hit check again to wake it up!"
+ ],
+ hi:[
+  "अरे! हमारा एक AI मॉडल काम करते-करते सो गया 😴 कृपया फिर से कोशिश करें!",
+  "लगता है हमारा एक AI मॉडल चाय पीने चला गया ☕ कृपया दोबारा जाँचें!"
+ ],
+ mr:[
+  "अरेरे! आमचे एक AI मॉडेल काम करता करता झोपी गेले 😴 कृपया पुन्हा प्रयत्न करा!",
+  "वाटतं आमचे एक AI मॉडेल चहा प्यायला गेले आहे ☕ कृपया पुन्हा तपासा!"
+ ]
+};
+function randomFunnyFail(){
+ const list=funnyFailMessages[language]||funnyFailMessages.en;
+ return list[Math.floor(Math.random()*list.length)];
+}
 let mode="text",imageDataUrl=null,history=[],latestResult=null,latestLabel="",language="en";
 const $=id=>document.getElementById(id);
 function t(key){return translations[language][key]||translations.en[key]||key}
@@ -152,30 +293,81 @@ $("imageInput").addEventListener("change",e=>acceptFile(e.target.files[0]));
 ["dragover","dragenter"].forEach(ev=>$("dropzone").addEventListener(ev,e=>{e.preventDefault();$("dropzone").classList.add("drag")}));
 ["dragleave","drop"].forEach(ev=>$("dropzone").addEventListener(ev,e=>{e.preventDefault();$("dropzone").classList.remove("drag")}));
 $("dropzone").addEventListener("drop",e=>acceptFile(e.dataTransfer.files[0]));
-function scoreClass(score){return score>=70?"good":score>=40?"mid":"bad"}
 function showError(message){$("errorNote").textContent=message;$("errorNote").style.display="block"}
 function hideError(){$("errorNote").style.display="none"}
-function showModelDiagnostics(data){const box=$("modelDiagnostics");box.replaceChildren();const title=document.createElement("h3");title.textContent="Model status — what happened?";box.appendChild(title);(data.failedModels||[]).forEach(item=>{const row=document.createElement("div");row.className="diagnostic-row";const name=document.createElement("strong");name.textContent=item.provider+" failed";const detail=document.createElement("span");detail.textContent=item.message;row.append(name,detail);const timing=document.createElement("div");timing.className="diagnostic-time";timing.textContent=`Time: ${item.failedAt||new Date().toLocaleString()} · Duration: ${typeof item.durationMs==="number"?item.durationMs+" ms":"not recorded"}`;row.append(timing);box.appendChild(row)});if(data.successfulModels?.length){const ok=document.createElement("div");ok.className="diagnostic-success";ok.textContent="Succeeded: "+data.successfulModels.join(" · ");box.appendChild(ok)}const note=document.createElement("div");note.className="diagnostic-row";note.textContent="Gemini is the only AI model used. This panel shows its model name, failure time, response duration, and error details.";box.appendChild(note);box.style.display="block"}
-function hideModelDiagnostics(){$("modelDiagnostics").style.display="none";$("modelDiagnostics").replaceChildren()}
-function setBusy(busy){$("checkBtn").disabled=busy;$("loadingState").style.display=busy?"grid":"none";$("emptyState").style.display=busy?"none":"none";$("resultContent").style.display="none";$("resultStatus").textContent=busy?t("analysing"):t("waiting")}
-function fillModel(prefix,data){$(prefix+"Score").textContent=data.score+"/100";$(prefix+"Score").style.color=data.score>=70?"var(--green)":data.score>=40?"var(--amber)":"var(--red)";$(prefix+"Verdict").textContent=data.verdict;const ul=$(prefix+"Reasons");ul.replaceChildren();data.reasons.forEach(reason=>{const li=document.createElement("li");li.textContent=reason;ul.appendChild(li)})}
-function showResult(data,label){latestResult=data;latestLabel=label;$("loadingState").style.display="none";$("emptyState").style.display="none";$("resultContent").style.display="block";$("resultStatus").textContent=t("resultTitle");$("scoreValue").textContent=data.finalScore;$("scoreValue").style.color=data.finalScore>=70?"var(--green)":data.finalScore>=40?"var(--amber)":"var(--red)";$("verdictValue").textContent=translatedVerdict(data.finalVerdict);$("conclusionText").textContent=(data.conclusion||[]).join(" ");$("verdictCard").classList.remove("reveal");void $("verdictCard").offsetWidth;$("verdictCard").classList.add("reveal");fillModel("gemini",data.gemini);
-const list=$("signalsList");list.replaceChildren();if(!data.signals?.length){list.textContent=t("noFlags")}else{data.signals.forEach(flag=>{const row=document.createElement("div");row.className="signal";const b=document.createElement("b");b.textContent=flag.label+" — ";row.append(b,document.createTextNode(flag.explanation));list.appendChild(row)});const note=document.createElement("div");note.className="signal";note.textContent=t("flags");list.appendChild(note)}
+function setBusy(busy){$("checkBtn").disabled=busy;$("loadingState").style.display=busy?"grid":"none";$("emptyState").style.display="none";$("resultContent").style.display="none";$("resultStatus").textContent=busy?t("analysing"):t("waiting")}
+function fillModel(prefix,data){$(prefix+"Score").textContent=data.score+"/100";$(prefix+"Score").style.color=data.score>=70?"var(--green)":data.score>=40?"var(--amber)":"var(--red)";$(prefix+"Verdict").textContent=translatedVerdict(data.verdict);const ul=$(prefix+"Reasons");ul.replaceChildren();(data.reasons||[]).forEach(reason=>{const li=document.createElement("li");li.textContent=reason;ul.appendChild(li)})}
+function showResult(data,label){
+ latestResult=data;latestLabel=label;
+ $("loadingState").style.display="none";$("emptyState").style.display="none";$("resultContent").style.display="block";
+ $("resultStatus").textContent=t("resultTitle");
+ $("scoreValue").textContent=data.finalScore;
+ $("scoreValue").style.color=data.finalScore>=70?"var(--green)":data.finalScore>=40?"var(--amber)":"var(--red)";
+ $("verdictValue").textContent=translatedVerdict(data.finalVerdict);
+ $("conclusionText").textContent=(data.conclusion||[]).join(" ");
+ $("verdictCard").classList.remove("reveal");void $("verdictCard").offsetWidth;$("verdictCard").classList.add("reveal");
+
+ const primary=data.primaryModel||data.gemini;
+ $("primaryModelTitle").textContent=primary?.provider||(data.type==="image"?"Our Visual AI":"Our AI Engine 1");
+ fillModel("primary",primary);
+
+ if(data.secondModel){
+  $("modelGrid").classList.remove("single-engine");
+  $("secondCard").hidden=false;
+  $("secondModelTitle").textContent=data.secondModel.provider||"Our AI Engine 2";
+  fillModel("second",data.secondModel);
+ }else{
+  $("modelGrid").classList.add("single-engine");
+  $("secondCard").hidden=true;
+ }
+
+ const list=$("signalsList");list.replaceChildren();
+ if(!data.signals?.length){list.textContent=t("noFlags")}
+ else{
+  data.signals.forEach(flag=>{
+   const row=document.createElement("div");row.className="signal";
+   const b=document.createElement("b");b.textContent=flag.label+" — ";
+   row.append(b,document.createTextNode(flag.explanation));list.appendChild(row);
+  });
+  const note=document.createElement("div");note.className="signal";note.textContent=t("flags");list.appendChild(note);
+ }
 }
 function translatedVerdict(v){if(language==="hi")return v==="Likely Trustworthy"?"संभवतः भरोसेमंद":v==="Likely Scam"?"संभवतः धोखाधड़ी":"अनिश्चित";if(language==="mr")return v==="Likely Trustworthy"?"बहुधा विश्वासार्ह":v==="Likely Scam"?"बहुधा फसवणूक":"अनिश्चित";return v}
-async function checkContent(){hideError();hideModelDiagnostics();let content;if(mode==="text"){content=$("textInput").value.trim();if(!content){showError("Please paste a message first.");return}}else{if(!imageDataUrl){showError("Please choose or drop an image first.");return}content=imageDataUrl}
-setBusy(true);$("resultStatus").textContent=t("analysing");
-try{const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:mode,content,language})});const data=await response.json();if(!response.ok||data.error){if(data.failedModels?.length){showModelDiagnostics(data);throw new Error(data.error||t("modelFail"))}throw new Error(data.error||t("modelFail"))}latestLabel=mode==="text"?$("textInput").value.trim().slice(0,420):"Image / screenshot submitted for analysis.";showResult(data,mode);history.unshift({id:data.id,type:mode,score:data.finalScore,verdict:data.finalVerdict,label:mode==="text"?$("textInput").value.trim().slice(0,58):"Image check",data});renderHistory();$("layout").dataset.mobile="results"}catch(error){$("loadingState").style.display="none";$("emptyState").style.display="grid";$("resultStatus").textContent="Check incomplete";showError(error.message||t("modelFail"));if($("modelDiagnostics").style.display==="block"){$("layout").dataset.mobile="results"}}finally{$("checkBtn").disabled=false}}
+async function checkContent(){
+ hideError();
+ let content;
+ if(mode==="text"){content=$("textInput").value.trim();if(!content){showError("Please paste a message first.");return}}
+ else{if(!imageDataUrl){showError("Please choose or drop an image first.");return}content=imageDataUrl}
+ setBusy(true);
+ $("loadingSubtext").textContent=mode==="image"?"Our AI is inspecting visual details and authenticity clues…":"Our AI is doing the work across dual engines…";
+ try{
+  const response=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({type:mode,content,language})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.error){throw new Error(randomFunnyFail())}
+  latestLabel=mode==="text"?$("textInput").value.trim().slice(0,420):"Image / screenshot submitted for analysis.";
+  showResult(data,mode);
+  history.unshift({id:data.id,type:mode,score:data.finalScore,verdict:data.finalVerdict,label:mode==="text"?$("textInput").value.trim().slice(0,58):"Image check",data});
+  renderHistory();
+  $("layout").dataset.mobile="results";
+ }catch(error){
+  $("loadingState").style.display="none";
+  $("emptyState").style.display="grid";
+  $("resultStatus").textContent="Waiting for retry";
+  showError(randomFunnyFail());
+ }finally{
+  $("checkBtn").disabled=false;
+ }
+}
 $("checkBtn").addEventListener("click",checkContent);
-function clearInput(){ $("textInput").value="";imageDataUrl=null;$("imageInput").value="";$("previewImg").removeAttribute("src");$("previewImg").style.display="none";$("dropzone").querySelector(".drop-icon").style.display="grid";$("dropzone").querySelector("strong").textContent=t("dropTitle");hideError();hideModelDiagnostics();$("resultContent").style.display="none";$("loadingState").style.display="none";$("emptyState").style.display="grid";$("resultStatus").textContent=t("waiting");latestResult=null}
+function clearInput(){$("textInput").value="";imageDataUrl=null;$("imageInput").value="";$("previewImg").removeAttribute("src");$("previewImg").style.display="none";$("dropzone").querySelector(".drop-icon").style.display="grid";$("dropzone").querySelector("strong").textContent=t("dropTitle");hideError();$("resultContent").style.display="none";$("loadingState").style.display="none";$("emptyState").style.display="grid";$("resultStatus").textContent=t("waiting");latestResult=null}
 $("clearBtn").addEventListener("click",clearInput);$("newCheckBtn").addEventListener("click",()=>{$("layout").dataset.mobile="input";clearInput()});
-function renderHistory(){const list=$("historyList");list.replaceChildren();$("historyEmpty").style.display=history.length?"none":"block";history.forEach(item=>{const el=document.createElement("div");el.className="history-item";const title=document.createElement("strong");title.textContent=item.label||"Check";const sub=document.createElement("span");sub.textContent=`${item.verdict} · ${item.score}/100`;el.append(title,sub);el.addEventListener("click",()=>{showResult(item.data,item.type);$("historyDrawer").classList.remove("open");$("layout").dataset.mobile="results"});list.appendChild(el)})}
+function renderHistory(){const list=$("historyList");list.replaceChildren();$("historyEmpty").style.display=history.length?"none":"block";history.forEach(item=>{const el=document.createElement("div");el.className="history-item";const title=document.createElement("strong");title.textContent=item.label||"Check";const sub=document.createElement("span");sub.textContent=`${translatedVerdict(item.verdict)} · ${item.score}/100`;el.append(title,sub);el.addEventListener("click",()=>{showResult(item.data,item.type);$("historyDrawer").classList.remove("open");$("layout").dataset.mobile="results"});list.appendChild(el)})}
 $("historyToggle").addEventListener("click",()=>$("historyDrawer").classList.add("open"));$("closeHistory").addEventListener("click",()=>$("historyDrawer").classList.remove("open"));
 document.querySelectorAll("[data-mobile-target]").forEach(btn=>btn.addEventListener("click",()=>{$("layout").dataset.mobile=btn.dataset.mobileTarget;document.querySelectorAll("[data-mobile-target]").forEach(x=>x.classList.toggle("active",x===btn))}));
 async function createShareCard(){
  if(!latestResult)return;
  const data=latestResult,canvas=document.createElement("canvas");canvas.width=1200;canvas.height=980;
- const ctx=canvas.getContext("2d");ctx.fillStyle="#11191b";ctx.fillRect(0,0,1200,820);
+ const ctx=canvas.getContext("2d");ctx.fillStyle="#11191b";ctx.fillRect(0,0,1200,980);
  ctx.fillStyle="#1b292a";ctx.fillRect(48,42,1104,896);ctx.strokeStyle="#41615b";ctx.lineWidth=2;ctx.strokeRect(48,42,1104,896);
  ctx.fillStyle="#b1f0df";ctx.font="800 32px Manrope, sans-serif";ctx.fillText("TRUSTLENS",88,102);
  ctx.fillStyle="#b8c6c1";ctx.font="600 21px 'DM Sans', sans-serif";ctx.fillText("TELL A FRIEND WHAT YOU FOUND",88,139);
@@ -185,7 +377,8 @@ async function createShareCard(){
  const submitted=latestLabel||"Image / screenshot submitted for review";
  ctx.fillStyle="#edf4f1";ctx.font="22px 'DM Sans', sans-serif";const submittedLines=wrapText(ctx,submitted,88,340,1015,31);submittedLines.slice(0,7).forEach((line,i)=>ctx.fillText(line,88,340+i*31));
  let y=590;ctx.fillStyle="#b8c6c1";ctx.font="20px 'DM Sans', sans-serif";ctx.fillText("WHAT THE CHECK FOUND",88,y);y+=38;
- const reasons=(data.gemini?.reasons||[]).slice(0,4);
+ const primary=data.primaryModel||data.gemini;
+ const reasons=[...(primary?.reasons||[]).slice(0,2),...(data.secondModel?.reasons||[]).slice(0,2)];
  ctx.fillStyle="#edf4f1";ctx.font="19px 'DM Sans', sans-serif";
  for(const reason of reasons.slice(0,4)){const lines=wrapText(ctx,"• "+reason,88,y,1015,27);lines.slice(0,2).forEach((line,i)=>ctx.fillText(line,88,y+i*27));y+=Math.min(lines.length,2)*27+7;if(y>675)break}
  ctx.fillStyle="#b1f0df";ctx.font="700 21px Manrope, sans-serif";ctx.fillText("Tell a friend: check the original source before you trust or forward it.",88,850);
